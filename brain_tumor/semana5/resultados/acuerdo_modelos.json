@@ -1,0 +1,7 @@
+{
+ "Im\u00e1genes en que los modelos coinciden (%)": 94.94,
+ "Exactitud cuando coinciden (%)": 97.5,
+ "Im\u00e1genes en que discrepan": 81,
+ "Exactitud ResNet-50 cuando discrepan (%)": 64.2,
+ "Exactitud ResNet-18 cuando discrepan (%)": 6.17
+}

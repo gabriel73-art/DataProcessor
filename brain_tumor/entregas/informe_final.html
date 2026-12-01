@@ -67,8 +67,9 @@ de exactitud, y el momento superó a SGD gracias a un paso efectivo diez veces m
 convergencia medidas coincidieron con las teóricas (por ejemplo, 0.9977 frente a 0.9980 para descenso de gradiente).
 Las programaciones de la tasa de aprendizaje redujeron hasta 7 veces las oscilaciones de la validación, y la optimización
 bayesiana (TPE) encontró una configuración mejor que la búsqueda aleatoria con el mismo presupuesto, lo que elevó la
-exactitud en prueba del modelo entrenado desde cero al 93.15 %. El modelo final se comparó con una ResNet-50
-preentrenada y ambos se integraron en una aplicación web. El análisis de errores identificó una diferencia de
+exactitud en prueba del modelo entrenado desde cero al 93.15 %. El modelo final entrenado desde cero (92.88 %) se comparó
+con una ResNet-50 preentrenada (95.81 %), que tiene el doble de parámetros y es unas 9 veces más lenta por imagen, y ambos
+se integraron en una aplicación web que muestra sus predicciones lado a lado. El análisis de errores identificó una diferencia de
 distribución entre los conjuntos de entrenamiento y prueba que concentra los falsos negativos en la clase glioma.
 </div>
 
@@ -294,7 +295,37 @@ La mejor configuración usa una \(\eta\) unas 7 veces mayor que la elegida con l
 que indica que esa regla fue conservadora.</p>
 
 <h3>5.6 Modelo final y comparación con el modelo preentrenado (etapa V)</h3>
-<p class="pend">[Pendiente: se completa con los resultados del notebook de la semana 5.]</p>
+<p>El modelo final es una ResNet-18 sin preentrenar, entrenada con nuestro optimizador con momento y la mejor
+configuración de TPE (\(\eta = 2.9\times10^{-2}\), \(\mu = 0.78\), \(\lambda_{\text{wd}} = 7.6\times10^{-3}\), lote 32,
+programación coseno, 15 épocas). Su mejor época de validación (98.10 %) fue la 13. Se comparó con la ResNet-50 preentrenada
+y ajustada con el script de la etapa I, reentrenada en la misma sesión. Ambos modelos se evaluaron sobre las mismas 1 600
+imágenes de prueba con <i>Test-Time Augmentation</i> (imagen original y volteo horizontal), igual que en la aplicación.</p>
+<table class="res keep">
+  <tr><th>Métrica (prueba)</th><th class="c">ResNet-18 desde cero</th><th class="c">ResNet-50 preentrenada</th></tr>
+  <tr><td>Exactitud</td><td class="c">92.88 %</td><td class="c"><b>95.81 %</b></td></tr>
+  <tr><td>Sensibilidad para detectar tumor</td><td class="c">95.83 %</td><td class="c"><b>97.83 %</b></td></tr>
+  <tr><td>Especificidad</td><td class="c"><b>100.0 %</b></td><td class="c">99.5 %</td></tr>
+  <tr><td>Falsos negativos / falsos positivos</td><td class="c">50 / 0</td><td class="c"><b>26 / 2</b></td></tr>
+  <tr><td>Acierto por clase: glioma / meningioma / sin tumor / hipófisis</td><td class="c">78.3 / 94.8 / 100 / 98.5 %</td><td class="c">84.5 / 99.3 / 99.5 / 100 %</td></tr>
+  <tr><td>Parámetros</td><td class="c"><b>11.2 M</b></td><td class="c">23.5 M</td></tr>
+  <tr><td>Entrada</td><td class="c">gris, 128 × 128</td><td class="c">RGB, 224 × 224</td></tr>
+  <tr><td>Tiempo de inferencia por imagen (GPU, con TTA)</td><td class="c"><b>0.26 ms</b></td><td class="c">2.39 ms</td></tr>
+</table>
+<figure>
+  <img src="../semana5/resultados/matrices_confusion.png" style="width:88%">
+  <figcaption>Figura 5. Matrices de confusión en prueba del modelo final desde cero y del modelo preentrenado.</figcaption>
+</figure>
+<p>La ResNet-50 preentrenada supera al modelo final en 2.9 puntos de exactitud y comete la mitad de falsos negativos
+(26 frente a 50). A cambio, el modelo desde cero tiene la mitad de parámetros y es unas 9 veces más rápido por imagen, en
+parte por su menor resolución de entrada. Con las técnicas de optimización de este trabajo, la red sin preentrenar pasó de
+75.7 % (SGD, etapa II) a 92.9 %, y redujo la diferencia con el modelo preentrenado de unos 20 puntos a menos de 3.</p>
+<p><b>Acuerdo entre modelos.</b> Los dos modelos coinciden en el 94.94 % de las imágenes de prueba, y cuando coinciden aciertan
+el <b>97.5 %</b>. En las 81 imágenes en que discrepan, la ResNet-50 acierta el 64.2 % y la ResNet-18 solo el 6.2 %. Por eso la
+aplicación web muestra ambas predicciones y avisa cuando no coinciden: la discrepancia señala los casos difíciles que
+convendría revisar con un especialista.</p>
+<p><b>Aplicación web.</b> Se desarrolló con Gradio [21]. El usuario sube una resonancia y la aplicación muestra, para cada
+modelo, la clase predicha y las probabilidades de las cuatro clases, avisa si la confianza es menor del 70 % e indica si los
+modelos coinciden. Puede ejecutarse en Colab con un enlace público, en Hugging Face Spaces o en un ordenador local.</p>
 
 <h3>5.7 Errores clínicos</h3>
 <p>El error más grave es el falso negativo: un tumor clasificado como "sin tumor". El mejor modelo entrenado desde cero de la
@@ -302,10 +333,11 @@ etapa IV tuvo una sensibilidad para detectar tumor del 95.58 % (53 falsos negati
 especificidad del 100 %. Se probó a exigir \(p_{\text{sin tumor}} \ge \tau\) para declarar a un paciente sano, con \(\tau\)
 elegido en validación. Como en validación la sensibilidad ya superaba el 99 %, el procedimiento eligió \(\tau = 0\) y no
 corrigió los errores de prueba. Además, para eliminar casi todos los falsos negativos en prueba habría que aceptar más de
-200 falsos positivos, porque el modelo se equivoca con mucha confianza.</p>
+200 falsos positivos, porque el modelo se equivoca con mucha confianza. En los dos modelos finales (sección 5.6) los falsos negativos se concentran
+en los gliomas: 40 de 50 en el modelo desde cero y los 26 del modelo preentrenado.</p>
 <figure>
   <img src="../semana4/resultados/umbral_fn_fp.png" style="width:62%">
-  <figcaption>Figura 5. Falsos negativos y falsos positivos en prueba según el umbral \(\tau\).</figcaption>
+  <figcaption>Figura 6. Falsos negativos y falsos positivos en prueba según el umbral \(\tau\).</figcaption>
 </figure>
 
 <h2>6. Discusión</h2>
@@ -320,8 +352,11 @@ corrigió los errores de prueba. Además, para eliminar casi todos los falsos ne
   cada iteración es unas 33 veces más barata. El costo \(O(D^3)\) de Newton lo hace inviable en redes con millones de parámetros.</li>
   <li><b>La búsqueda informada supera a la aleatoria</b> con el mismo número de evaluaciones, porque concentra las pruebas en la
   región prometedora y evita las tasas de aprendizaje pequeñas.</li>
-  <li><b>El preentrenamiento sigue siendo ventajoso para este conjunto de datos</b>, en exactitud y en falsos negativos, aunque
-  la optimización cuidadosa redujo la diferencia del modelo entrenado desde cero.</li>
+  <li><b>El preentrenamiento sigue siendo ventajoso para este conjunto de datos</b> (95.81 % frente a 92.88 %, y la mitad de
+  falsos negativos), pero la optimización cuidadosa redujo la diferencia del modelo entrenado desde cero de unos 20 puntos a
+  menos de 3, con un modelo dos veces más pequeño y unas 9 veces más rápido.</li>
+  <li><b>Combinar modelos aporta información.</b> Cuando los dos modelos coinciden aciertan el 97.5 %, y su discrepancia identifica
+  los casos difíciles: un criterio práctico para decidir qué imágenes revisar manualmente.</li>
   <li><b>La diferencia de distribución entre conjuntos</b> limita todo lo que se decide con validación: la exactitud de validación
   sobreestima la de prueba y el umbral de decisión no se transfiere.</li>
 </ul>
@@ -343,7 +378,9 @@ un problema convexo y el entrenamiento de una red convolucional desde cero. En e
 medidas coincidieron con las teóricas. En las redes, el optimizador y sobre todo la tasa de aprendizaje determinaron
 diferencias de hasta 15.7 puntos de exactitud. Las programaciones de \(\eta\) estabilizaron el entrenamiento, y la
 optimización bayesiana encontró la mejor configuración del estudio, que llevó a la red entrenada desde cero al 93.15 % en
-prueba. <span class="pend">[Pendiente: frase sobre el modelo final y la comparación con la ResNet-50.]</span> El principal
+prueba. El modelo final, entrenado desde cero con la configuración de TPE, alcanzó un 92.88 % en prueba, a menos de 3 puntos de una
+ResNet-50 preentrenada (95.81 %) con la mitad de parámetros, y ambos modelos se integraron en una aplicación web que señala
+los casos en que discrepan. El principal
 problema abierto es la diferencia de distribución entre los conjuntos de datos, que concentra los falsos negativos en los
 gliomas y que no puede corregirse solo con datos de validación.</p>
 

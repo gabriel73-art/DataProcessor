@@ -1,0 +1,12 @@
+,ResNet-18 desde cero,ResNet-50 preentrenada
+Exactitud (%),92.88,95.81
+Sensibilidad tumor (%),95.83,97.83
+Especificidad (%),100.0,99.5
+Falsos negativos,50.0,26.0
+Falsos positivos,0.0,2.0
+Acierto glioma (%),78.25,84.5
+Acierto meningioma (%),94.75,99.25
+Acierto notumor (%),100.0,99.5
+Acierto pituitary (%),98.5,100.0
+Parámetros (M),11.17,23.52
+ms por imagen (TTA),0.263,2.394
