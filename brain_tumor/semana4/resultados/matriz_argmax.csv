@@ -1,0 +1,5 @@
+,pred glioma,pred meningioma,pred notumor,pred pituitary
+real glioma,312,37,42,9
+real meningioma,9,377,11,3
+real notumor,0,0,400,0
+real pituitary,1,5,0,394

@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Entrega IV – Proyecto final MEMAD</title>
+<style>
+  @page { size: Letter; margin: 2cm 2cm 2cm 2cm; }
+  body { font-family: "Liberation Serif", "Times New Roman", serif; font-size: 11pt; line-height: 1.4; color: #111; }
+  h1 { font-size: 17pt; text-align: center; margin: 0 0 4pt; }
+  h2 { font-size: 13pt; border-bottom: 1px solid #444; padding-bottom: 2pt; margin-top: 18pt; }
+  h2, h3 { break-after: avoid; page-break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 12pt 0 4pt; }
+  .sub { text-align: center; margin: 0; }
+  .meta { text-align: center; margin: 8pt 0 14pt; font-size: 10.5pt; }
+  table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; font-size: 9.5pt; }
+  tr { page-break-inside: avoid; }
+  table.keep { page-break-inside: avoid; break-inside: avoid; }
+  th, td { border: 1px solid #888; padding: 3pt 5pt; vertical-align: top; text-align: left; }
+  th { background: #e8e8e8; }
+  td.c, th.c { text-align: center; }
+  table.res td.c { white-space: nowrap; }
+  table.res { font-size: 9pt; }
+  table.res th { font-size: 8.5pt; }
+  ul, ol { margin: 2pt 0 4pt; padding-left: 16pt; }
+  li { margin: 2pt 0; }
+  figure { margin: 8pt 0; text-align: center; page-break-inside: avoid; }
+  figure img { width: 100%; }
+  figcaption { font-size: 9.5pt; color: #333; margin-top: 2pt; }
+  .nota { font-size: 9.5pt; color: #333; }
+  .pb { page-break-before: always; }
+  code { font-family: "DejaVu Sans Mono", monospace; font-size: 9pt; }
+  .katex { font-size: 1em; }
+  td .katex, th .katex, figcaption .katex { font-size: 0.95em; }
+  .ecuaciones .katex { font-size: 1.1em; }
+  .ecuaciones { break-inside: avoid; page-break-inside: avoid; margin: 6pt 0; }
+  .ecuaciones .katex-display { margin: 4pt 0; }
+</style>
+</head>
+<body>
+
+<h1>Estudio comparativo de algoritmos de optimización para el entrenamiento de redes neuronales convolucionales en la clasificación de tumores cerebrales en MRI</h1>
+<p class="sub"><b>Proyecto final – MEMAD · Entrega IV</b></p>
+<p class="meta">
+  Alumno: Gabriel Monteagudo · Código: 326056195 <br>
+  CUCEI, Universidad de Guadalajara <br>
+  Fecha de entrega: 1 de diciembre de 2026
+</p>
+
+<h2>1. Objetivos de la semana</h2>
+<ol>
+  <li><b>Programación de la tasa de aprendizaje.</b> En la semana II, con \(\eta\) constante, la exactitud de validación
+  oscilaba mucho de una época a otra. Se comparan cuatro formas de variar \(\eta\) durante el entrenamiento.</li>
+  <li><b>Optimización de hiperparámetros como problema de caja negra.</b> Se compara la búsqueda aleatoria con la
+  optimización bayesiana (TPE), con el mismo número de evaluaciones.</li>
+  <li><b>Análisis de errores clínicos.</b> Se estudian los falsos negativos (tumores clasificados como "sin tumor") y un
+  ajuste del umbral de decisión para reducirlos.</li>
+</ol>
+
+<h2>2. Protocolo común</h2>
+<table class="keep">
+  <tr><th style="width:30%">Elemento</th><th>Valor</th></tr>
+  <tr><td>Red y datos</td><td>ResNet-18 sin preentrenar, 128 × 128 en escala de grises; la misma partición (4 760 / 840 / 1 600) y el mismo aumento de datos que en la semana II</td></tr>
+  <tr><td>Optimizador</td><td><b>Momento</b>, con nuestra implementación de la semana I. Fue el más estable entre semillas en la semana II.</td></tr>
+  <tr><td>Configuración por defecto</td><td>\(\eta_{\max} = 4.06\times10^{-3}\) (la del <i>LR range test</i> de la semana II), \(\mu = 0.9\), sin <i>weight decay</i>, lote de 64</td></tr>
+  <tr><td>Presupuesto</td><td>15 épocas; 3 semillas por configuración</td></tr>
+  <tr><td>Selección del modelo</td><td>Mejor época según validación; el conjunto de prueba se evalúa una sola vez, con ese modelo</td></tr>
+</table>
+
+<h2>3. Parte 1: programación de la tasa de aprendizaje</h2>
+<p>La tasa se actualiza en cada iteración como \(\eta_t = \eta_{\max}\, s(t)\), donde \(t \in [0,1)\) es la fracción del
+entrenamiento completada. Las cuatro programaciones comparten el mismo \(\eta_{\max}\), así que solo cambia la forma:</p>
+<div class="ecuaciones">
+$$s_{\text{const}}(t) = 1, \qquad s_{\text{esc}}(t) = \begin{cases} 1 & t < 0.5 \\ 0.1 & 0.5 \le t < 0.75 \\ 0.01 & t \ge 0.75 \end{cases}, \qquad s_{\cos}(t) = \tfrac{1}{2}\big(1 + \cos \pi t\big)$$
+$$s_{\text{1cycle}}(t) = \begin{cases} \tfrac{1}{25} + \big(1 - \tfrac{1}{25}\big)\,\dfrac{t}{0.3} & t < 0.3 \quad\text{(calentamiento)} \\[6pt] \tfrac{1}{2}\Big(1 + \cos \dfrac{\pi\,(t - 0.3)}{0.7}\Big) & t \ge 0.3 \end{cases}$$
+</div>
+<figure>
+  <img src="../semana4/resultados/programaciones.png" style="width:62%">
+  <figcaption>Figura 1. Las cuatro programaciones de la tasa de aprendizaje (\(\eta/\eta_{\max}\) por época).</figcaption>
+</figure>
+
+<figure>
+  <img src="../semana4/resultados/curvas_programaciones.png">
+  <figcaption>Figura 2. Pérdida de entrenamiento, pérdida de validación y exactitud de validación por época (media ± desviación estándar de 3 semillas).</figcaption>
+</figure>
+
+<table class="res keep">
+  <tr><th>Programación</th><th class="c">Mejor val. acc. (%)</th><th class="c">Val. acc. última época (%)</th><th class="c">Desv. val. últimas 5 épocas (pp)</th><th class="c">Test acc. (%)</th><th class="c">Pérdida train final</th><th class="c">Época val ≥ 90 %</th></tr>
+  <tr><td>Constante</td><td class="c">95.40 ± 0.50</td><td class="c">95.16 ± 0.84</td><td class="c">2.12 ± 0.29</td><td class="c">89.25 ± 0.60</td><td class="c">0.117 ± 0.012</td><td class="c"><b>5.7</b></td></tr>
+  <tr><td>Escalonada</td><td class="c">95.04 ± 0.45</td><td class="c">94.80 ± 0.48</td><td class="c"><b>0.29 ± 0.02</b></td><td class="c">89.12 ± 0.54</td><td class="c">0.134 ± 0.002</td><td class="c"><b>5.7</b></td></tr>
+  <tr><td>Coseno</td><td class="c"><b>95.79 ± 0.27</b></td><td class="c"><b>95.56 ± 0.36</b></td><td class="c">0.87 ± 0.47</td><td class="c"><b>89.87 ± 0.45</b></td><td class="c"><b>0.113 ± 0.005</b></td><td class="c">7.3</td></tr>
+  <tr><td>OneCycle</td><td class="c">95.63 ± 0.48</td><td class="c"><b>95.56 ± 0.48</b></td><td class="c">1.24 ± 0.21</td><td class="c">89.62 ± 0.32</td><td class="c">0.122 ± 0.005</td><td class="c">9.0</td></tr>
+</table>
+<p class="nota">"Desv. val. últimas 5 épocas": desviación estándar de la exactitud de validación en las épocas 11–15 de cada
+entrenamiento, en puntos porcentuales. Mide cuánto oscila el modelo al final.</p>
+
+<h3>Análisis</h3>
+<ul>
+  <li><b>La exactitud final apenas cambia.</b> Las cuatro programaciones quedan dentro de 0.8 puntos en validación y en
+  prueba (89.1–89.9 %), una diferencia comparable a la variabilidad entre semillas. Coseno es la mejor en media, pero con
+  15 épocas la forma de \(\eta_t\) no es decisiva para la exactitud.</li>
+  <li><b>Sí cambia mucho la estabilidad.</b> Con \(\eta\) constante la validación oscila 2.12 puntos en las últimas épocas,
+  y la pérdida de validación tiene un pico en la época 9 (figura 2). Al reducir \(\eta\) al final, el optimizador se asienta:
+  la programación escalonada oscila <b>7 veces menos</b> (0.29 puntos), y coseno y OneCycle 2.4 y 1.7 veces menos. Esto
+  resuelve lo observado en la semana II, donde con \(\eta\) constante la mejor época y la última podían diferir mucho.</li>
+  <li><b>Velocidad inicial.</b> Constante y escalonada llegan al 90 % de validación en 5.7 épocas porque mantienen
+  \(\eta_{\max}\) al principio. Coseno tarda 7.3 épocas y OneCycle 9.0, por su fase de calentamiento, que empieza en
+  \(\eta_{\max}/25\).</li>
+  <li>La programación constante reproduce el resultado del momento en la semana II (89.25 ± 0.60 % frente a 89.85 ± 0.18 %
+  en prueba) dentro de la variabilidad. El costo por época es el mismo en las cuatro (≈ 2.05 s).</li>
+</ul>
+
+<h2>4. Parte 2: optimización de hiperparámetros</h2>
+<p>Se busca la configuración del optimizador con momento que maximiza la exactitud de validación \(h(x)\), usando la
+programación ganadora de la parte 1 (coseno) y un presupuesto reducido de 8 épocas por prueba:</p>
+<div class="ecuaciones">
+$$x^* = \arg\max_{x \in \mathcal{X}} \; h(x), \qquad x = (\eta,\ \mu,\ \lambda_{\text{wd}},\ B)$$
+$$\eta \sim \text{log-}\mathcal{U}\big[10^{-4},\, 10^{-1}\big], \quad \mu \sim \mathcal{U}[0.5,\, 0.99], \quad \lambda_{\text{wd}} \sim \text{log-}\mathcal{U}\big[10^{-6},\, 10^{-2}\big], \quad B \in \{32, 64, 128\}$$
+</div>
+<p>\(h\) es una función de <b>caja negra</b>: no tiene gradiente, es ruidosa y cada evaluación cuesta un entrenamiento.</p>
+<ul>
+  <li><b>Búsqueda aleatoria:</b> cada prueba se elige al azar, sin tener en cuenta las anteriores.</li>
+  <li><b>TPE</b> (<i>Tree-structured Parzen Estimator</i>, optimización bayesiana): separa las pruebas hechas en "buenas" y
+  "malas" según un cuantil \(h^\dagger\) de los resultados, estima una densidad para cada grupo y propone el punto que
+  maximiza su cociente:
+  <div class="ecuaciones">
+  $$\ell(x) = p\big(x \mid h(x) \ge h^\dagger\big), \qquad g(x) = p\big(x \mid h(x) < h^\dagger\big), \qquad x_{\text{nuevo}} = \arg\max_x \frac{\ell(x)}{g(x)}$$
+  </div></li>
+</ul>
+<p>Cada método tuvo 20 pruebas. Las 5 primeras de TPE son aleatorias (arranque) y, por usar la misma semilla, coinciden con
+las de la búsqueda aleatoria. Todas las pruebas usan la semilla 0 para que el ruido de inicialización no favorezca a
+ningún método.</p>
+
+<figure>
+  <img src="../semana4/resultados/hpo_mejor_valor.png">
+  <figcaption>Figura 3. Izquierda: mejor exactitud de validación encontrada frente al número de pruebas (puntos: cada prueba).
+  Derecha: resultado de cada prueba según su tasa de aprendizaje.</figcaption>
+</figure>
+
+<table class="keep">
+  <tr><th>Búsqueda</th><th class="c">Mejor val. (8 épocas)</th><th class="c">Pruebas con val ≥ 90 %</th><th class="c">Media de las pruebas 6–20</th><th class="c">Pruebas con \(\eta < 10^{-3}\)</th><th class="c">Pruebas 6–20 con lote 32</th></tr>
+  <tr><td>Aleatoria</td><td class="c">95.00 % (prueba 4)</td><td class="c">10 / 20</td><td class="c">81.1 %</td><td class="c">8</td><td class="c">4 / 15</td></tr>
+  <tr><td>TPE</td><td class="c"><b>96.90 % (prueba 12)</b></td><td class="c"><b>16 / 20</b></td><td class="c"><b>89.7 %</b></td><td class="c">2</td><td class="c">9 / 15</td></tr>
+</table>
+
+<h3>Reentrenamiento de las mejores configuraciones (15 épocas, 3 semillas)</h3>
+<table class="res keep">
+  <tr><th>Configuración</th><th class="c">\(\eta\)</th><th class="c">\(\mu\)</th><th class="c">\(\lambda_{\text{wd}}\)</th><th class="c">Lote</th><th class="c">Paso efectivo \(\eta/(1-\mu)\)</th><th class="c">Mejor val. acc. (%)</th><th class="c">Test acc. (%)</th></tr>
+  <tr><td>Por defecto (coseno)</td><td class="c">\(4.1\times10^{-3}\)</td><td class="c">0.90</td><td class="c">0</td><td class="c">64</td><td class="c">0.041</td><td class="c">95.79 ± 0.27</td><td class="c">89.87 ± 0.45</td></tr>
+  <tr><td>Mejor de la búsqueda aleatoria</td><td class="c">\(2.2\times10^{-2}\)</td><td class="c">0.93</td><td class="c">\(8.2\times10^{-3}\)</td><td class="c">32</td><td class="c">0.29</td><td class="c">97.02 ± 0.41</td><td class="c">92.04 ± 0.13</td></tr>
+  <tr><td><b>Mejor de TPE</b></td><td class="c">\(2.9\times10^{-2}\)</td><td class="c">0.78</td><td class="c">\(7.6\times10^{-3}\)</td><td class="c">32</td><td class="c">0.13</td><td class="c"><b>98.10 ± 0.00</b></td><td class="c"><b>93.15 ± 0.42</b></td></tr>
+</table>
+
+<h3>Análisis</h3>
+<ul>
+  <li><b>TPE encuentra una configuración mejor con el mismo presupuesto.</b> La búsqueda aleatoria no mejora después de la
+  prueba 4 (95.00 %). TPE la supera en la prueba 12 (96.90 %), cuando ya ha acumulado información suficiente (figura 3).</li>
+  <li><b>TPE concentra las pruebas en la región buena.</b> Tras el arranque, 13 de sus 15 pruebas superan el 90 %, frente a 7
+  de 15 de la aleatoria; la media de esas pruebas es 89.7 % frente a 81.1 %. La búsqueda aleatoria desperdicia pruebas con
+  \(\eta < 10^{-3}\) (8 en total, todas por debajo del 91 %), una región que TPE aprende a evitar (2 pruebas).</li>
+  <li><b>La mejora se confirma con el presupuesto completo.</b> Con 15 épocas y 3 semillas, la mejor configuración de TPE llega
+  al <b>93.15 ± 0.42 %</b> en prueba: 3.3 puntos más que la configuración por defecto y el mejor resultado sin
+  preentrenamiento de todo el proyecto (la mejor de la semana II fue 91.35 %, con Adagrad).</li>
+  <li><b>Conexión con la semana II.</b> La \(\eta\) óptima (\(2.9\times10^{-2}\)) es unas 7 veces mayor que la elegida con la regla
+  \(\eta_{\min}/10\) del <i>LR range test</i>, y cercana al propio \(\eta_{\min} = 4.06\times10^{-2}\). Esto confirma que esa regla
+  era conservadora, una limitación señalada en la Entrega II. Las dos mejores configuraciones tienen un paso efectivo
+  \(\eta/(1-\mu)\) entre 3 y 7 veces mayor que el de la configuración por defecto, además de <i>weight decay</i> y lotes pequeños.</li>
+  <li><b>Limitaciones.</b> Cada método se ejecutó una sola vez, así que su resultado depende de la semilla del muestreador. La
+  validación (98.1 %) sobreestima la prueba (93.2 %) en unos 5 puntos, la misma diferencia de distribución entre
+  <i>Training</i> y <i>Testing</i> observada desde la semana I.</li>
+</ul>
+
+<h2>5. Parte 3: análisis de errores clínicos</h2>
+<p>Se analiza el mejor modelo de todo el estudio según validación: la mejor configuración de TPE, semilla 0, con 92.69 % en
+prueba. Un <b>falso negativo</b> (FN) es un tumor clasificado como "sin tumor", el error más grave porque deja a un paciente
+enfermo sin diagnóstico. Un <b>falso positivo</b> (FP) es un paciente sano marcado con tumor.</p>
+<div class="ecuaciones">
+$$\text{Sensibilidad} = \frac{\text{VP}}{\text{VP} + \text{FN}}, \qquad \text{Especificidad} = \frac{\text{VN}}{\text{VN} + \text{FP}}$$
+</div>
+
+<table class="keep">
+  <tr><th>Real \ Predicho</th><th class="c">glioma</th><th class="c">meningioma</th><th class="c">sin tumor</th><th class="c">hipófisis</th></tr>
+  <tr><td>glioma</td><td class="c">312</td><td class="c">37</td><td class="c"><b>42</b></td><td class="c">9</td></tr>
+  <tr><td>meningioma</td><td class="c">9</td><td class="c">377</td><td class="c"><b>11</b></td><td class="c">3</td></tr>
+  <tr><td>sin tumor</td><td class="c">0</td><td class="c">0</td><td class="c">400</td><td class="c">0</td></tr>
+  <tr><td>hipófisis</td><td class="c">1</td><td class="c">5</td><td class="c">0</td><td class="c">394</td></tr>
+</table>
+<p>Sensibilidad para detectar tumor: <b>95.58 %</b> (53 falsos negativos: 42 gliomas y 11 meningiomas). Especificidad:
+<b>100 %</b> (ningún falso positivo).</p>
+
+<p><b>Ajuste del umbral de decisión.</b> En lugar de elegir siempre la clase más probable, se exige que la probabilidad de
+"sin tumor" supere un umbral \(\tau\) para declarar a un paciente sano. Si no lo supera, se elige el tumor más probable:</p>
+<div class="ecuaciones">
+$$\hat{y} = \begin{cases} \text{sin tumor} & \text{si } \arg\max_k p_k = \text{sin tumor} \;\text{ y }\; p_{\text{sin tumor}} \ge \tau \\[4pt] \arg\max_{k \ne \text{sin tumor}} p_k & \text{en otro caso} \end{cases}$$
+</div>
+<p>\(\tau\) se eligió con validación como el menor valor que logra una sensibilidad \(\ge 99\,\%\).</p>
+
+<figure>
+  <img src="../semana4/resultados/umbral_fn_fp.png" style="width:78%">
+  <figcaption>Figura 4. Falsos negativos y falsos positivos en prueba según el umbral \(\tau\).</figcaption>
+</figure>
+
+<h3>Análisis</h3>
+<ul>
+  <li><b>El umbral elegido con validación no ayuda en prueba.</b> En validación el modelo ya superaba el 99 % de sensibilidad
+  sin ajuste, así que el procedimiento eligió \(\tau = 0\) (la regla por defecto) y los 53 falsos negativos de prueba se
+  mantienen. Es otra consecuencia de la diferencia de distribución: la validación sale de la carpeta <i>Training</i> y no
+  representa los gliomas de <i>Testing</i>. Para ajustar el umbral haría falta un conjunto de calibración representativo de
+  los datos reales.</li>
+  <li><b>El modelo se equivoca con mucha confianza.</b> Según la figura 4, los falsos negativos bajan muy despacio al subir
+  \(\tau\): hacen falta umbrales en torno a 0.9 para reducirlos aproximadamente a la mitad, y eliminarlos casi del todo
+  (\(\tau \to 1\)) dispara los falsos positivos por encima de 200. Muchos tumores mal clasificados reciben una probabilidad
+  muy alta de "sin tumor".</li>
+  <li><b>El preentrenamiento ayuda en este punto.</b> El modelo de referencia de la semana I (ResNet-50 preentrenada y
+  ajustada) clasificó 29 gliomas como "sin tumor", frente a 42 de esta red entrenada desde cero. Como en la semana I, el
+  glioma sigue siendo la clase problemática.</li>
+</ul>
+
+<h2>6. Conclusión</h2>
+<p>La forma de la programación de \(\eta\) apenas cambia la exactitud final con 15 épocas, pero reducir \(\eta\) al final del
+entrenamiento hace que el modelo se asiente: la programación escalonada oscila 7 veces menos que la constante. En la
+búsqueda de hiperparámetros, la optimización bayesiana (TPE) aprovecha las pruebas anteriores y encuentra una configuración
+mejor que la búsqueda aleatoria con el mismo número de evaluaciones. Esa configuración, con una \(\eta\) unas 7 veces mayor que
+la del <i>LR range test</i>, eleva la exactitud en prueba al 93.15 %, el mejor resultado sin preentrenamiento del proyecto. El
+análisis clínico muestra que la diferencia de distribución entre los conjuntos de datos limita lo que se puede corregir
+con datos de validación: los falsos negativos de glioma siguen siendo el principal problema.</p>
+
+</body>
+</html>

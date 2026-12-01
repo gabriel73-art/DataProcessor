@@ -1,0 +1,3 @@
+Regla,Exactitud (%),Sensibilidad tumor (%),Especificidad (%),Falsos negativos,Falsos positivos
+argmax (por defecto),92.69,95.58,100.0,53,0
+umbral τ = 0.000,92.69,95.58,100.0,53,0

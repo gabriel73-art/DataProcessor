@@ -1,0 +1,4 @@
+Configuración,η,μ,wd,Lote,Mejor val. acc. (%),Test acc. (%)
+por defecto (coseno),4.1e-03,0.90,0.0e+00,64,95.79 ± 0.27,89.87 ± 0.45
+mejor aleatoria,2.2e-02,0.93,8.2e-03,32,97.02 ± 0.41,92.04 ± 0.13
+mejor tpe,2.9e-02,0.78,7.6e-03,32,98.10 ± 0.00,93.15 ± 0.42

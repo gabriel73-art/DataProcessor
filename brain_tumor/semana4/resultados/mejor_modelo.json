@@ -1,0 +1,24 @@
+{
+ "tau": 0.0,
+ "mejor_modelo": {
+  "semilla": 0,
+  "lr": 0.028967502937616716,
+  "momento": 0.7781700198424961,
+  "wd": 0.007612991997961179,
+  "batch_size": 32,
+  "programacion": "coseno",
+  "epocas": 15,
+  "diverge": false,
+  "mejor_epoca": 13,
+  "mejor_val_acc": 0.9809524416923523,
+  "test_loss": 0.3372485041618347,
+  "test_acc": 0.9268749952316284,
+  "val_acc_final": 0.9785714745521545,
+  "val_acc_std_ult5": 0.004416009186911716,
+  "train_loss_final": 0.047990385605757975,
+  "epoca_val90": 7,
+  "tiempo_epoca": 2.830732536315918,
+  "etiqueta": "mejor tpe"
+ },
+ "val_acc": 0.9809524416923523
+}
