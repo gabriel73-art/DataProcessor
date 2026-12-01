@@ -278,10 +278,13 @@ s.addNotes('El modelo final es la ResNet-18 desde cero con la configuración de 
 // ================================================================ 11. Aplicación
 s = pres.addSlide({ masterName: 'CONTENIDO', sectionTitle: 'Resultados' });
 s.addText('Aplicación web: una segunda opinión', { placeholder: 'title' });
-s.addImage({ path: path.join(D, 'app_ui.png'), x: M, y: 1.5, w: 7.6, h: 7.6 / 1.579, altText: 'Interfaz de la aplicación web con los dos modelos',
+s.addImage({ path: path.join(D, 'app_real.png'), x: M, y: 1.5, w: 7.6, h: 7.6 / 1.778,
+  altText: 'La aplicación web clasificando una resonancia: los dos modelos predicen tumor de hipófisis',
   objectName: 'captura_app' });
 stat(s, 8.55, 1.5, 4.18, 1.75, '97.5 %', 'de acierto cuando los dos modelos coinciden (95 % de las imágenes)', C.accent2, C.background2, 36);
 stat(s, 8.55, 3.45, 4.18, 1.6, '81', 'imágenes en que discrepan: los casos difíciles', C.accent1);
+texto(s, 'Ejemplo real: tumor de hipófisis. ResNet-50: 92.9 %; ResNet-18: 99.9 %. Los dos coinciden.', M, 5.9, 7.6, 0.6,
+  { fontSize: 13, color: C.accent6, italic: true });
 bullets(s, ['Gradio: se sube una resonancia y se ven los dos modelos lado a lado',
   'Avisa si los modelos no coinciden o la confianza es baja',
   'Funciona en Colab (enlace público), Hugging Face Spaces o en local'], 8.55, 5.25, 4.18, 1.4, 13);

@@ -38,7 +38,6 @@
   .ecuaciones { break-inside: avoid; page-break-inside: avoid; margin: 6pt 0; }
   .ecuaciones .katex-display { margin: 4pt 0; }
   .pend { background: #fff3b0; }
-  .refs li { margin: 3pt 0; text-align: left; }
   .indice { columns: 2; font-size: 10.5pt; }
   .indice li { margin: 1pt 0; }
 </style>
@@ -76,7 +75,7 @@ distribución entre los conjuntos de entrenamiento y prueba que concentra los fa
 <h3 style="margin-top:22pt">Contenido</h3>
 <ol class="indice">
   <li>Introducción</li><li>Datos</li><li>Marco teórico</li><li>Metodología</li><li>Resultados</li>
-  <li>Discusión</li><li>Limitaciones</li><li>Conclusiones</li><li>Referencias</li>
+  <li>Discusión</li><li>Limitaciones</li><li>Conclusiones</li>
 </ol>
 
 <h2 class="pb">1. Introducción</h2>
@@ -99,8 +98,8 @@ clasificación médica, el caso de aplicación.</p>
 </ol>
 
 <h2>2. Datos</h2>
-<p>Se usó el <i>Brain Tumor MRI Dataset</i> [1], que reúne imágenes de tres fuentes públicas: figshare [2], SARTAJ [3] y
-Br35H [4]. Contiene 7 200 imágenes de cortes 2D en cuatro clases equilibradas.</p>
+<p>Se usó el <i>Brain Tumor MRI Dataset</i>, que reúne imágenes de tres fuentes públicas: figshare, SARTAJ y
+Br35H. Contiene 7 200 imágenes de cortes 2D en cuatro clases equilibradas.</p>
 <table class="keep">
   <tr><th>Conjunto</th><th class="c">Por clase</th><th class="c">Total</th><th>Uso</th></tr>
   <tr><td>Entrenamiento</td><td class="c">1 190</td><td class="c">4 760</td><td>Ajuste de los parámetros</td></tr>
@@ -116,7 +115,7 @@ entrenamiento. Como aumento de datos se aplicaron volteos horizontales y desplaz
 carpetas <i>Training</i> y <i>Testing</i>, probablemente ligada a las distintas fuentes del conjunto de datos, y condiciona
 varias conclusiones del trabajo.</p>
 
-<h2 class="pb">3. Marco teórico</h2>
+<h2>3. Marco teórico</h2>
 <h3>3.1 El entrenamiento como problema de optimización</h3>
 <p>Dados \(n\) ejemplos \((x_i, y_i)\) y un modelo \(f_\theta\) con parámetros \(\theta\), se minimiza el riesgo
 empírico regularizado:</p>
@@ -130,14 +129,14 @@ estocástico \(g_t\), calculado sobre un lote aleatorio de \(B\) ejemplos, como 
 <h3>3.2 Métodos de primer orden</h3>
 <div class="ecuaciones">
 $$\textbf{SGD:}\quad \theta_{t+1} = \theta_t - \eta\, g_t$$
-$$\textbf{Momento [5]:}\quad v_{t+1} = \mu\, v_t + g_t, \qquad \theta_{t+1} = \theta_t - \eta\, v_{t+1}$$
-$$\textbf{Nesterov [6]:}\quad v_{t+1} = \mu\, v_t + g_t, \qquad \theta_{t+1} = \theta_t - \eta\,\big(g_t + \mu\, v_{t+1}\big)$$
-$$\textbf{Adagrad [7]:}\quad G_{t+1} = G_t + g_t^{2}, \qquad \theta_{t+1} = \theta_t - \frac{\eta}{\sqrt{G_{t+1}} + \varepsilon}\, g_t$$
-$$\textbf{RMSprop [8]:}\quad s_{t+1} = \alpha\, s_t + (1-\alpha)\, g_t^{2}, \qquad \theta_{t+1} = \theta_t - \frac{\eta}{\sqrt{s_{t+1}} + \varepsilon}\, g_t$$
-$$\textbf{Adam [9]:}\quad m_{t+1} = \beta_1 m_t + (1-\beta_1) g_t,\quad v_{t+1} = \beta_2 v_t + (1-\beta_2) g_t^{2},\quad
+$$\textbf{Momento:}\quad v_{t+1} = \mu\, v_t + g_t, \qquad \theta_{t+1} = \theta_t - \eta\, v_{t+1}$$
+$$\textbf{Nesterov:}\quad v_{t+1} = \mu\, v_t + g_t, \qquad \theta_{t+1} = \theta_t - \eta\,\big(g_t + \mu\, v_{t+1}\big)$$
+$$\textbf{Adagrad:}\quad G_{t+1} = G_t + g_t^{2}, \qquad \theta_{t+1} = \theta_t - \frac{\eta}{\sqrt{G_{t+1}} + \varepsilon}\, g_t$$
+$$\textbf{RMSprop:}\quad s_{t+1} = \alpha\, s_t + (1-\alpha)\, g_t^{2}, \qquad \theta_{t+1} = \theta_t - \frac{\eta}{\sqrt{s_{t+1}} + \varepsilon}\, g_t$$
+$$\textbf{Adam:}\quad m_{t+1} = \beta_1 m_t + (1-\beta_1) g_t,\quad v_{t+1} = \beta_2 v_t + (1-\beta_2) g_t^{2},\quad
 \theta_{t+1} = \theta_t - \eta\,\frac{\hat m_{t+1}}{\sqrt{\hat v_{t+1}} + \varepsilon}$$
 $$\hat m_{t+1} = \frac{m_{t+1}}{1-\beta_1^{\,t+1}}, \qquad \hat v_{t+1} = \frac{v_{t+1}}{1-\beta_2^{\,t+1}}, \qquad
-\textbf{AdamW [10]:}\;\; \theta_t \leftarrow (1 - \eta\lambda)\,\theta_t \text{ antes del paso de Adam}$$
+\textbf{AdamW:}\;\; \theta_t \leftarrow (1 - \eta\lambda)\,\theta_t \text{ antes del paso de Adam}$$
 </div>
 <p>Las operaciones con cuadrados, raíces y cocientes son por componentes. Dos propiedades se usan más adelante:</p>
 <ul>
@@ -150,43 +149,43 @@ $$\hat m_{t+1} = \frac{m_{t+1}}{1-\beta_1^{\,t+1}}, \qquad \hat v_{t+1} = \frac{
 <h3>3.3 Convexidad y tasas de convergencia</h3>
 <p>Si \(F\) es \(\mu\)-fuertemente convexa y su gradiente es \(L\)-Lipschitz, entonces
 \(\mu I \preceq \nabla^2 F \preceq L I\), el mínimo \(\theta^*\) es único y el número de condición \(\kappa = L/\mu\)
-controla la dificultad del problema. Con \(e_k = \|\theta_k - \theta^*\|\) [11]:</p>
+controla la dificultad del problema. Con \(e_k = \|\theta_k - \theta^*\|\):</p>
 <table class="keep">
   <tr><th>Método</th><th>Iteración</th><th>Convergencia (local)</th></tr>
   <tr><td>Descenso de gradiente, paso \(1/L\)</td><td>\(\theta_{k+1} = \theta_k - \tfrac{1}{L}\nabla F(\theta_k)\)</td><td>Lineal: \(e_{k+1} \le \big(1 - \tfrac{\mu}{L}\big) e_k\)</td></tr>
-  <tr><td>Gradiente conjugado (Polak–Ribière [12])</td><td>\(d_{k+1} = -\nabla F_{k+1} + \beta_k d_k\), búsqueda lineal</td><td>Lineal; referencia cuadrática \(\frac{\sqrt{\kappa}-1}{\sqrt{\kappa}+1}\)</td></tr>
-  <tr><td>L-BFGS [13]</td><td>\(\theta_{k+1} = \theta_k - \alpha_k H_k \nabla F_k\), con \(H_k\) de los últimos \(m\) pasos</td><td>Lineal garantizada (BFGS completo: superlineal)</td></tr>
+  <tr><td>Gradiente conjugado (Polak–Ribière)</td><td>\(d_{k+1} = -\nabla F_{k+1} + \beta_k d_k\), búsqueda lineal</td><td>Lineal; referencia cuadrática \(\frac{\sqrt{\kappa}-1}{\sqrt{\kappa}+1}\)</td></tr>
+  <tr><td>L-BFGS</td><td>\(\theta_{k+1} = \theta_k - \alpha_k H_k \nabla F_k\), con \(H_k\) de los últimos \(m\) pasos</td><td>Lineal garantizada (BFGS completo: superlineal)</td></tr>
   <tr><td>Newton</td><td>\(\theta_{k+1} = \theta_k - \big[\nabla^2 F(\theta_k)\big]^{-1} \nabla F(\theta_k)\)</td><td>Cuadrática: \(e_{k+1} \le C\, e_k^{2}\)</td></tr>
 </table>
 
 <h3>3.4 Programación de la tasa de aprendizaje</h3>
 <p>Con \(t \in [0,1)\) la fracción completada del entrenamiento, \(\eta_t = \eta_{\max}\, s(t)\). Se estudiaron la tasa
-constante, la escalonada, la de coseno [14] y OneCycle [15]:</p>
+constante, la escalonada, la de coseno y OneCycle:</p>
 <div class="ecuaciones">
 $$s_{\cos}(t) = \tfrac{1}{2}\big(1 + \cos \pi t\big), \qquad
 s_{\text{1cycle}}(t) = \begin{cases} \tfrac{1}{25} + \tfrac{24}{25}\,\tfrac{t}{0.3} & t < 0.3 \\[3pt] \tfrac{1}{2}\big(1 + \cos\tfrac{\pi(t-0.3)}{0.7}\big) & t \ge 0.3 \end{cases}$$
 </div>
-<p>El <i>LR range test</i> [16] estima la escala de \(\eta\) entrenando unas iteraciones con \(\eta\) creciente exponencialmente
+<p>El <i>LR range test</i> estima la escala de \(\eta\) entrenando unas iteraciones con \(\eta\) creciente exponencialmente
 y localizando el valor \(\eta_{\min}\) con menor pérdida.</p>
 
 <h3>3.5 Optimización de hiperparámetros</h3>
 <p>Buscar \(x^* = \arg\max_{x} h(x)\), donde \(h\) es la exactitud de validación tras entrenar con los hiperparámetros \(x\),
-es un problema de <b>caja negra</b>: sin gradiente, ruidoso y caro de evaluar. La búsqueda aleatoria [17] muestrea \(x\) de
-forma independiente. El estimador TPE [18], un método de optimización bayesiana, divide las evaluaciones previas según un
+es un problema de <b>caja negra</b>: sin gradiente, ruidoso y caro de evaluar. La búsqueda aleatoria muestrea \(x\) de
+forma independiente. El estimador TPE, un método de optimización bayesiana, divide las evaluaciones previas según un
 cuantil \(h^\dagger\) y propone el punto que maximiza el cociente de densidades:</p>
 <div class="ecuaciones">
 $$\ell(x) = p\big(x \mid h(x) \ge h^\dagger\big), \qquad g(x) = p\big(x \mid h(x) < h^\dagger\big), \qquad
 x_{\text{nuevo}} = \arg\max_x \frac{\ell(x)}{g(x)}$$
 </div>
 
-<h2 class="pb">4. Metodología</h2>
-<p>El trabajo se desarrolló en cinco etapas semanales, en Google Colab con GPU, PyTorch [19], Optuna [20] y Gradio [21]. Todos
+<h2>4. Metodología</h2>
+<p>El trabajo se desarrolló en cinco etapas semanales, en Google Colab con GPU, PyTorch, Optuna y Gradio. Todos
 los optimizadores y métodos de optimización se implementaron desde cero; las librerías se usaron solo para la diferenciación
 automática y como referencia de validación.</p>
 <table class="keep">
   <tr><th style="width:10%">Etapa</th><th style="width:38%">Experimento</th><th>Protocolo</th></tr>
   <tr><td>I</td><td>Implementación y validación de 7 optimizadores; funciones de prueba 2D; modelo de referencia</td>
-      <td>Comparación con <code>torch.optim</code> en doble precisión (200 pasos); cuadrática rotada con κ = 20 y función de Rosenbrock, con η elegida por búsqueda en rejilla; ResNet-50 preentrenada [22, 23] ajustada</td></tr>
+      <td>Comparación con <code>torch.optim</code> en doble precisión (200 pasos); cuadrática rotada con κ = 20 y función de Rosenbrock, con η elegida por búsqueda en rejilla; ResNet-50 preentrenada ajustada</td></tr>
   <tr><td>II</td><td>Comparación de optimizadores en una CNN desde cero</td>
       <td>ResNet-18 sin preentrenar, 15 épocas, lote 64, η constante elegida con el <i>LR range test</i> (\(\eta_{\min}/10\)), 3 semillas</td></tr>
   <tr><td>III</td><td>Caso convexo</td>
@@ -323,9 +322,14 @@ parte por su menor resolución de entrada. Con las técnicas de optimización de
 el <b>97.5 %</b>. En las 81 imágenes en que discrepan, la ResNet-50 acierta el 64.2 % y la ResNet-18 solo el 6.2 %. Por eso la
 aplicación web muestra ambas predicciones y avisa cuando no coinciden: la discrepancia señala los casos difíciles que
 convendría revisar con un especialista.</p>
-<p><b>Aplicación web.</b> Se desarrolló con Gradio [21]. El usuario sube una resonancia y la aplicación muestra, para cada
+<p><b>Aplicación web.</b> Se desarrolló con Gradio. El usuario sube una resonancia y la aplicación muestra, para cada
 modelo, la clase predicha y las probabilidades de las cuatro clases, avisa si la confianza es menor del 70 % e indica si los
 modelos coinciden. Puede ejecutarse en Colab con un enlace público, en Hugging Face Spaces o en un ordenador local.</p>
+<figure>
+  <img src="../semana5/resultados/app_funcionando.png" style="width:90%">
+  <figcaption>Figura 6. La aplicación web en funcionamiento (enlace público de Gradio desde Colab): ante una resonancia con un
+  tumor de hipófisis, los dos modelos coinciden (ResNet-50 con 92.9 % y ResNet-18 con 99.9 % de probabilidad).</figcaption>
+</figure>
 
 <h3>5.7 Errores clínicos</h3>
 <p>El error más grave es el falso negativo: un tumor clasificado como "sin tumor". El mejor modelo entrenado desde cero de la
@@ -337,7 +341,7 @@ corrigió los errores de prueba. Además, para eliminar casi todos los falsos ne
 en los gliomas: 40 de 50 en el modelo desde cero y los 26 del modelo preentrenado.</p>
 <figure>
   <img src="../semana4/resultados/umbral_fn_fp.png" style="width:62%">
-  <figcaption>Figura 6. Falsos negativos y falsos positivos en prueba según el umbral \(\tau\).</figcaption>
+  <figcaption>Figura 7. Falsos negativos y falsos positivos en prueba según el umbral \(\tau\).</figcaption>
 </figure>
 
 <h2>6. Discusión</h2>
@@ -384,32 +388,6 @@ los casos en que discrepan. El principal
 problema abierto es la diferencia de distribución entre los conjuntos de datos, que concentra los falsos negativos en los
 gliomas y que no puede corregirse solo con datos de validación.</p>
 
-<h2>9. Referencias</h2>
-<ol class="refs nota">
-  <li>Nickparvar, M. (2021). <i>Brain Tumor MRI Dataset</i>. Kaggle. https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset</li>
-  <li>Cheng, J., Huang, W., Cao, S., Yang, R., Yang, W., Yun, Z., Wang, Z. &amp; Feng, Q. (2015). Enhanced performance of brain tumor classification via tumor region augmentation and partition. <i>PLoS ONE</i>, 10(10), e0140381.</li>
-  <li>Bhuvaji, S., Kadam, A., Bhumkar, P., Dedge, S. &amp; Kanchan, S. (2020). <i>Brain Tumor Classification (MRI)</i>. Kaggle. https://www.kaggle.com/datasets/sartajbhuvaji/brain-tumor-classification-mri</li>
-  <li>Hamada, A. (2020). <i>Br35H: Brain Tumor Detection 2020</i>. Kaggle. https://www.kaggle.com/datasets/ahmedhamada0/brain-tumor-detection</li>
-  <li>Polyak, B. T. (1964). Some methods of speeding up the convergence of iteration methods. <i>USSR Computational Mathematics and Mathematical Physics</i>, 4(5), 1–17.</li>
-  <li>Nesterov, Y. (1983). A method for solving the convex programming problem with convergence rate O(1/k²). <i>Doklady Akademii Nauk SSSR</i>, 269, 543–547.</li>
-  <li>Duchi, J., Hazan, E. &amp; Singer, Y. (2011). Adaptive subgradient methods for online learning and stochastic optimization. <i>Journal of Machine Learning Research</i>, 12, 2121–2159.</li>
-  <li>Tieleman, T. &amp; Hinton, G. (2012). Lecture 6.5 – RMSprop: Divide the gradient by a running average of its recent magnitude. <i>COURSERA: Neural Networks for Machine Learning</i>.</li>
-  <li>Kingma, D. P. &amp; Ba, J. (2015). Adam: A method for stochastic optimization. <i>International Conference on Learning Representations (ICLR)</i>.</li>
-  <li>Loshchilov, I. &amp; Hutter, F. (2019). Decoupled weight decay regularization. <i>ICLR</i>.</li>
-  <li>Nocedal, J. &amp; Wright, S. J. (2006). <i>Numerical Optimization</i> (2.ª ed.). Springer.</li>
-  <li>Polak, E. &amp; Ribière, G. (1969). Note sur la convergence de méthodes de directions conjuguées. <i>Revue française d'informatique et de recherche opérationnelle</i>, 3(16), 35–43.</li>
-  <li>Liu, D. C. &amp; Nocedal, J. (1989). On the limited memory BFGS method for large scale optimization. <i>Mathematical Programming</i>, 45, 503–528.</li>
-  <li>Loshchilov, I. &amp; Hutter, F. (2017). SGDR: Stochastic gradient descent with warm restarts. <i>ICLR</i>.</li>
-  <li>Smith, L. N. &amp; Topin, N. (2019). Super-convergence: Very fast training of neural networks using large learning rates. <i>Proc. SPIE 11006, Artificial Intelligence and Machine Learning for Multi-Domain Operations Applications</i>.</li>
-  <li>Smith, L. N. (2017). Cyclical learning rates for training neural networks. <i>IEEE Winter Conference on Applications of Computer Vision (WACV)</i>, 464–472.</li>
-  <li>Bergstra, J. &amp; Bengio, Y. (2012). Random search for hyper-parameter optimization. <i>Journal of Machine Learning Research</i>, 13, 281–305.</li>
-  <li>Bergstra, J., Bardenet, R., Bengio, Y. &amp; Kégl, B. (2011). Algorithms for hyper-parameter optimization. <i>Advances in Neural Information Processing Systems (NeurIPS)</i>, 24.</li>
-  <li>Paszke, A. et al. (2019). PyTorch: An imperative style, high-performance deep learning library. <i>NeurIPS</i>, 32.</li>
-  <li>Akiba, T., Sano, S., Yanase, T., Ohta, T. &amp; Koyama, M. (2019). Optuna: A next-generation hyperparameter optimization framework. <i>Proceedings of the 25th ACM SIGKDD Conference</i>, 2623–2631.</li>
-  <li>Abid, A., Abdalla, A., Abid, A., Khan, D., Alfozan, A. &amp; Zou, J. (2019). Gradio: Hassle-free sharing and testing of ML models in the wild. arXiv:1906.02569.</li>
-  <li>He, K., Zhang, X., Ren, S. &amp; Sun, J. (2016). Deep residual learning for image recognition. <i>IEEE Conference on Computer Vision and Pattern Recognition (CVPR)</i>, 770–778.</li>
-  <li>Deng, J., Dong, W., Socher, R., Li, L.-J., Li, K. &amp; Fei-Fei, L. (2009). ImageNet: A large-scale hierarchical image database. <i>CVPR</i>, 248–255.</li>
-</ol>
 
 </body>
 </html>
