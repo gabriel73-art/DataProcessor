@@ -1,26 +1,32 @@
 # -*- coding: utf-8 -*-
 """
 App web para clasificar resonancias magnéticas cerebrales en 4 clases
-(glioma, meningioma, notumor, pituitary) con la ResNet-50 entrenada en
-train_resnet50.py.
+(glioma, meningioma, notumor, pituitary) y comparar dos modelos:
+
+  1. ResNet-50 preentrenada en ImageNet y ajustada (transfer learning),
+     entrenada con ../train_resnet50.py  ->  brain_tumor_resnet50.pth
+  2. ResNet-18 entrenada desde cero con nuestro optimizador con momento y la
+     mejor configuración de la búsqueda TPE (semana 4)  ->  modelo_desde_cero.pth
 
 Uso:
   - Local / Hugging Face Spaces:  python app.py
   - Google Colab:                 !python app.py   (genera un enlace público)
 
-El modelo se lee de MODEL_PATH (por defecto 'brain_tumor_resnet50.pth' junto a
-este archivo).
+Los modelos se buscan junto a este archivo o en MODEL_RESNET50 y
+MODEL_DESDE_CERO. Si falta uno, la app funciona solo con el otro.
 """
 import os
 
 import gradio as gr
+import numpy as np
 import torch
 import torch.nn as nn
 from PIL import Image
 from torchvision import models, transforms
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-MODEL_PATH = os.environ.get('MODEL_PATH', os.path.join(HERE, 'brain_tumor_resnet50.pth'))
+RUTA_RESNET50 = os.environ.get('MODEL_RESNET50', os.path.join(HERE, 'brain_tumor_resnet50.pth'))
+RUTA_DESDE_CERO = os.environ.get('MODEL_DESDE_CERO', os.path.join(HERE, 'modelo_desde_cero.pth'))
 
 # Mismo orden que ImageFolder (alfabético) durante el entrenamiento
 CLASSES = ['glioma', 'meningioma', 'notumor', 'pituitary']
@@ -33,79 +39,123 @@ NOMBRES = {
 # Por debajo de esta probabilidad se avisa de que la predicción es poco fiable
 UMBRAL_CONFIANZA = 0.70
 
-IMG_SIZE = 224
-MEAN, STD = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
-
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
-# Mismo preprocesado que transform_eval en el entrenamiento
-preprocess = transforms.Compose([
-    transforms.Resize((IMG_SIZE, IMG_SIZE)),
+
+# ---- Modelo 1: ResNet-50 preentrenada (RGB, 224 x 224, normalización ImageNet) ----
+prep_resnet50 = transforms.Compose([
+    transforms.Resize((224, 224)),
     transforms.ToTensor(),
-    transforms.Normalize(MEAN, STD),
+    transforms.Normalize([0.485, 0.456, 0.406], [0.229, 0.224, 0.225]),
 ])
 
 
-def load_model(path):
+def cargar_resnet50(path):
     model = models.resnet50(weights=None)
-    model.fc = nn.Sequential(
-        nn.Dropout(0.3),
-        nn.Linear(model.fc.in_features, len(CLASSES)),
-    )
+    model.fc = nn.Sequential(nn.Dropout(0.3), nn.Linear(model.fc.in_features, len(CLASSES)))
     model.load_state_dict(torch.load(path, map_location=device))
     return model.to(device).eval()
 
 
-if not os.path.isfile(MODEL_PATH):
+# ---- Modelo 2: ResNet-18 desde cero (escala de grises, 128 x 128) ----
+def cargar_desde_cero(path):
+    ck = torch.load(path, map_location=device)
+    model = models.resnet18(weights=None, num_classes=len(CLASSES))
+    model.conv1 = nn.Conv2d(1, 64, kernel_size=7, stride=2, padding=3, bias=False)
+    model.load_state_dict(ck['state'])
+    return model.to(device).eval(), ck
+
+
+def prep_desde_cero(image, ck):
+    # Mismo preprocesado que en las semanas 2-5: gris, redimensionado bilineal, normalización del entrenamiento
+    size = ck['img_size']
+    x = np.asarray(image.convert('L').resize((size, size), Image.BILINEAR), dtype=np.float32) / 255
+    x = (torch.from_numpy(x)[None, None] - ck['mean']) / ck['std']
+    return x
+
+
+MODELOS = {}
+if os.path.isfile(RUTA_RESNET50):
+    MODELOS['resnet50'] = cargar_resnet50(RUTA_RESNET50)
+if os.path.isfile(RUTA_DESDE_CERO):
+    MODELOS['desde_cero'] = cargar_desde_cero(RUTA_DESDE_CERO)
+if not MODELOS:
     raise FileNotFoundError(
-        f"No se encuentra el modelo en '{MODEL_PATH}'. Copia aquí "
-        "'brain_tumor_resnet50.pth' o indica la ruta con la variable MODEL_PATH.")
-model = load_model(MODEL_PATH)
+        "No se encontró ningún modelo. Copia 'brain_tumor_resnet50.pth' y/o 'modelo_desde_cero.pth' "
+        "junto a app.py, o indica sus rutas con MODEL_RESNET50 y MODEL_DESDE_CERO.")
 
 
-def predict(image):
-    if image is None:
-        return {}, "Sube una imagen de resonancia magnética."
+@torch.no_grad()
+def probabilidades(model, x):
+    # Test-Time Augmentation: original + volteo horizontal
+    x = x.to(device)
+    p = (model(x).softmax(1) + model(torch.flip(x, dims=[3])).softmax(1)) / 2
+    return p[0].cpu()
 
-    x = preprocess(image.convert('RGB')).unsqueeze(0).to(device)
-    with torch.no_grad():
-        # Test-Time Augmentation: original + volteo horizontal
-        probs = (model(x).softmax(1) + model(torch.flip(x, dims=[3])).softmax(1)) / 2
-    probs = probs[0].cpu()
 
-    resultado = {NOMBRES[c]: float(p) for c, p in zip(CLASSES, probs)}
+def resultado(probs):
+    etiquetas = {NOMBRES[c]: float(p) for c, p in zip(CLASSES, probs)}
     top = int(probs.argmax())
-    conf = float(probs[top])
+    return etiquetas, CLASSES[top], float(probs[top])
 
-    mensaje = f"**Predicción:** {NOMBRES[CLASSES[top]]} ({conf*100:.1f}%)"
-    if conf < UMBRAL_CONFIANZA:
-        mensaje += ("\n\n⚠️ Confianza baja: el modelo no está seguro. Puede que la "
-                    "imagen no sea una resonancia cerebral axial o que sea un caso difícil.")
-    return resultado, mensaje
+
+def predecir(image):
+    vacio = {}
+    if image is None:
+        return vacio, vacio, "Sube una imagen de resonancia magnética."
+    image = image.convert('RGB')
+    salidas, lineas = {}, []
+    for clave, titulo in [('resnet50', 'ResNet-50 preentrenada'), ('desde_cero', 'ResNet-18 desde cero')]:
+        if clave not in MODELOS:
+            salidas[clave] = vacio
+            lineas.append(f"- **{titulo}:** modelo no disponible.")
+            continue
+        if clave == 'resnet50':
+            probs = probabilidades(MODELOS[clave], prep_resnet50(image).unsqueeze(0))
+        else:
+            model, ck = MODELOS[clave]
+            probs = probabilidades(model, prep_desde_cero(image, ck))
+        salidas[clave], clase, conf = resultado(probs)
+        aviso = " ⚠️ confianza baja" if conf < UMBRAL_CONFIANZA else ""
+        lineas.append(f"- **{titulo}:** {NOMBRES[clase]} ({conf * 100:.1f} %){aviso}")
+        salidas[clave + '_clase'] = clase
+
+    texto = "\n".join(lineas)
+    if 'resnet50_clase' in salidas and 'desde_cero_clase' in salidas:
+        if salidas['resnet50_clase'] == salidas['desde_cero_clase']:
+            texto += "\n\n✅ **Los dos modelos coinciden.**"
+        else:
+            texto += "\n\n⚠️ **Los modelos no coinciden:** conviene revisar el caso con un especialista."
+    return salidas['resnet50'], salidas['desde_cero'], texto
 
 
 DESCRIPCION = """
-Sube una resonancia magnética cerebral (corte 2D) y el modelo indicará si
-corresponde a **glioma**, **meningioma**, **tumor de hipófisis** o **sin tumor**.
+Sube una resonancia magnética cerebral (corte 2D) y compara la predicción de dos modelos:
 
-> ⚠️ Proyecto académico. **No es una herramienta de diagnóstico médico.**
-> El modelo solo conoce estas 4 clases: ante cualquier otra imagen responderá
-> igualmente una de ellas.
+| Modelo | Entrenamiento |
+|---|---|
+| **ResNet-50 preentrenada** | Pesos de ImageNet ajustados a las resonancias (*transfer learning*) |
+| **ResNet-18 desde cero** | Sin preentrenar, con nuestro optimizador con momento y la mejor configuración encontrada con optimización bayesiana (TPE) |
+
+> ⚠️ Proyecto académico (MEMAD, CUCEI). **No es una herramienta de diagnóstico médico.**
+> Los modelos solo conocen estas 4 clases: ante cualquier otra imagen responderán igualmente una de ellas.
 """
 
-demo = gr.Interface(
-    fn=predict,
-    inputs=gr.Image(type='pil', label="Resonancia magnética"),
-    outputs=[
-        gr.Label(num_top_classes=4, label="Probabilidades"),
-        gr.Markdown(),
-    ],
-    title="Clasificador de tumores cerebrales (ResNet-50)",
-    description=DESCRIPCION,
-    submit_btn="Clasificar",
-    clear_btn="Limpiar",
-    flagging_mode='never',
-)
+with gr.Blocks(title="Clasificador de tumores cerebrales") as demo:
+    gr.Markdown("# Clasificador de tumores cerebrales en MRI")
+    gr.Markdown(DESCRIPCION)
+    with gr.Row():
+        with gr.Column(scale=1):
+            entrada = gr.Image(type='pil', label="Resonancia magnética")
+            with gr.Row():
+                limpiar = gr.ClearButton(value="Limpiar")
+                boton = gr.Button("Clasificar", variant="primary")
+        with gr.Column(scale=1):
+            salida_r50 = gr.Label(num_top_classes=4, label="ResNet-50 preentrenada")
+            salida_cero = gr.Label(num_top_classes=4, label="ResNet-18 desde cero")
+    resumen = gr.Markdown()
+    boton.click(predecir, inputs=entrada, outputs=[salida_r50, salida_cero, resumen])
+    limpiar.add([entrada, salida_r50, salida_cero, resumen])
 
 if __name__ == '__main__':
     in_colab = 'COLAB_RELEASE_TAG' in os.environ
