@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Guion del video – Proyecto final MEMAD</title>
+<style>
+  @page { size: Letter; margin: 1.8cm 2cm; }
+  body { font-family: "Liberation Sans", Arial, sans-serif; font-size: 12.5pt; line-height: 1.55; color: #111; }
+  h1 { font-size: 18pt; margin: 0 0 4pt; color: #12324A; }
+  .sub { color: #555; margin: 0 0 14pt; }
+  h2 { font-size: 13.5pt; color: #fff; background: #12324A; padding: 5pt 10pt; margin: 18pt 0 6pt; border-radius: 4pt;
+       break-after: avoid; page-break-after: avoid; }
+  h2 .t { float: right; font-weight: normal; color: #F2A541; }
+  p { margin: 0 0 8pt; }
+  .acc { background: #EEF3F6; border-left: 0; padding: 6pt 10pt; font-size: 11pt; color: #0F7C8C; margin: 6pt 0 8pt; border-radius: 4pt; }
+  .demo { background: #FBE5DF; padding: 8pt 12pt; border-radius: 4pt; margin: 8pt 0; }
+  .demo b { color: #E4572E; }
+  table { border-collapse: collapse; width: 100%; font-size: 11pt; margin: 6pt 0 12pt; }
+  th, td { border: 1px solid #bbb; padding: 3pt 6pt; text-align: left; }
+  th { background: #e8e8e8; }
+  td.c { text-align: center; }
+  ul { margin: 2pt 0 8pt; padding-left: 18pt; }
+  li { margin: 2pt 0; }
+  .pb { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<h1>Guion del video – Proyecto final MEMAD</h1>
+<p class="sub">Gabriel Monteagudo · 326056195 · Duración estimada: <b>unos 22–25 minutos</b> (18–21 de narración según tu ritmo + 3–4 de demostración de la app)</p>
+
+<table>
+  <tr><th>Diapositiva</th><th class="c">Tiempo</th><th class="c">Acumulado</th></tr>
+  <tr><td>1. Portada</td><td class="c">1:00</td><td class="c">1:00</td></tr>
+  <tr><td>2. La pregunta del proyecto</td><td class="c">1:15</td><td class="c">2:15</td></tr>
+  <tr><td>3. Datos y protocolo</td><td class="c">1:45</td><td class="c">4:00</td></tr>
+  <tr><td>4. Optimizadores implementados</td><td class="c">2:15</td><td class="c">6:15</td></tr>
+  <tr><td>5. Etapa I · Funciones de prueba</td><td class="c">1:30</td><td class="c">7:45</td></tr>
+  <tr><td>6. Etapa II · Comparación de optimizadores</td><td class="c">2:30</td><td class="c">10:15</td></tr>
+  <tr><td>7. Etapa III · Caso convexo</td><td class="c">2:30</td><td class="c">12:45</td></tr>
+  <tr><td>8. Etapa IV · Programación de η</td><td class="c">1:45</td><td class="c">14:30</td></tr>
+  <tr><td>9. Etapa IV · Optimización bayesiana</td><td class="c">2:15</td><td class="c">16:45</td></tr>
+  <tr><td>10. Modelo final frente a preentrenado</td><td class="c">1:45</td><td class="c">18:30</td></tr>
+  <tr><td>11. Aplicación web + <b>demostración en vivo</b></td><td class="c">4:00</td><td class="c">22:30</td></tr>
+  <tr><td>12. Errores clínicos</td><td class="c">1:30</td><td class="c">24:00</td></tr>
+  <tr><td>13. Conclusiones</td><td class="c">1:30</td><td class="c">25:30</td></tr>
+  <tr><td>14. Gracias</td><td class="c">0:15</td><td class="c">25:45</td></tr>
+</table>
+<p style="font-size:11pt;color:#555">Los tiempos suponen un ritmo tranquilo, de unas 130 palabras por minuto. Si al ensayar te sobra tiempo, puedes acortar la
+demostración; si te falta, alarga la demostración probando más imágenes. Las indicaciones del recuadro naranja son acciones, no se leen.</p>
+
+<h2>1. Portada <span class="t">1:00</span></h2>
+<p>Hola, buenos días. Mi nombre es Gabriel Monteagudo y este es mi proyecto final de la materia MEMAD. El título es:
+"Estudio comparativo de algoritmos de optimización para el entrenamiento de redes neuronales convolucionales en la
+clasificación de tumores cerebrales en resonancias magnéticas".</p>
+<p>A la derecha pueden ver tres cifras que resumen el trabajo. Once algoritmos de optimización que programé desde cero.
+Un 93.15 % de exactitud, que es el mejor resultado que obtuve con una red entrenada sin pesos preentrenados. Y un
+0.9977, que es la tasa de convergencia que medí para el descenso de gradiente, cuando la teoría predecía 0.9980. A lo
+largo de la presentación voy a explicar de dónde sale cada una.</p>
+
+<h2>2. La pregunta del proyecto <span class="t">1:15</span></h2>
+<p>Empiezo por la pregunta que guía todo el proyecto: ¿qué algoritmo de optimización entrena mejor una red
+convolucional, y por qué?</p>
+<p>Entrenar una red neuronal es, en el fondo, resolver un problema de optimización: buscar los parámetros que minimizan
+una función de pérdida. Mi primera propuesta era usar una red ya preentrenada para clasificar tumores. Pero, como me
+señaló el profesor, con una red preentrenada ese problema de optimización ya está prácticamente resuelto, y quedaba
+poco que estudiar desde el punto de vista del curso. Por eso reformulé el proyecto: la optimización pasa a ser el
+protagonista, y la clasificación de tumores es el caso de estudio.</p>
+<p>A la derecha está el alcance: siete mil doscientas resonancias en cuatro clases, once algoritmos programados y
+validados por mí, y cinco etapas de experimentación, que corresponden a las cinco entregas del curso.</p>
+
+<h2>3. Datos y protocolo experimental <span class="t">1:45</span></h2>
+<p>Los datos son el Brain Tumor MRI Dataset de Kaggle, con cuatro clases equilibradas: glioma, meningioma, tumor de
+hipófisis y sin tumor. Los dividí en tres conjuntos. Cuatro mil setecientas sesenta imágenes para entrenar, ochocientas
+cuarenta para validación, que uso para elegir el mejor modelo y los hiperparámetros, y mil seiscientas de prueba, que
+solo se evalúan una vez, al final.</p>
+<p>La partición es siempre la misma, con semilla fija, para que todos los experimentos sean comparables. Como red base usé
+una ResNet-18 sin preentrenar, con imágenes de 128 por 128 en escala de grises, y cada configuración la entrené con tres
+semillas distintas para poder dar media y desviación estándar.</p>
+<p>Una regla que respeté en todo el trabajo: el conjunto de prueba nunca se usa para tomar decisiones. Todas las decisiones,
+qué época guardar, qué tasa de aprendizaje usar o qué configuración es mejor, se toman con la validación. La prueba solo se
+mira al final, una vez, para dar un número honesto.</p>
+<p>Y aquí quiero adelantar un hallazgo que aparece en todo el proyecto, el del recuadro naranja: la exactitud de
+validación siempre sale entre cuatro y ocho puntos por encima de la de prueba, y los errores se concentran en los
+gliomas. Esto indica que las imágenes de entrenamiento y de prueba no vienen exactamente de la misma distribución,
+probablemente porque el conjunto de datos mezcla tres fuentes distintas. Lo voy a retomar al final.</p>
+
+<h2>4. Optimizadores implementados desde cero <span class="t">2:15</span></h2>
+<p>La primera etapa fue programar los algoritmos. Implementé siete optimizadores de primer orden: SGD, momento, Nesterov,
+Adagrad, RMSprop, Adam y AdamW. Arriba están las ecuaciones de tres de ellos.</p>
+<p>En el momento, la velocidad v acumula los gradientes anteriores, multiplicados por el coeficiente mu. Adagrad divide la
+tasa de aprendizaje entre la raíz de la suma de todos los gradientes al cuadrado, así que cada parámetro tiene su propio
+paso, y ese paso se va haciendo más pequeño. Y Adam combina las dos ideas: una media móvil del gradiente, que funciona
+como un momento, y una media móvil del gradiente al cuadrado, que adapta el paso, con una corrección de sesgo para las
+primeras iteraciones.</p>
+<p>Los otros cuatro son variaciones de estas ideas. SGD es el más simple: un paso en la dirección contraria al gradiente.
+Nesterov es un momento que calcula la corrección "mirando hacia adelante". RMSprop es como Adagrad, pero usa una media móvil
+en lugar de una suma, para que el paso no se haga cero. Y AdamW es Adam con el weight decay desacoplado: en lugar de sumarlo al
+gradiente, encoge directamente los pesos en cada paso.</p>
+<p>Para comprobar que mis implementaciones eran correctas, entrené la misma red con mi versión y con la de PyTorch, partiendo
+de los mismos pesos y los mismos datos, en doble precisión. En los nueve casos que probé, la diferencia máxima en los
+parámetros fue del orden de diez a la menos dieciséis, que es simplemente el error de redondeo de la máquina. Y como
+control, quité a propósito la corrección de sesgo de Adam, y la prueba lo detectó, con diferencias de diez a la menos dos.
+Además implementé cuatro métodos para un problema convexo, que veremos en la etapa tres.</p>
+
+<h2>5. Etapa I · Funciones de prueba <span class="t">1:30</span></h2>
+<p>Antes de pasar a las redes neuronales, comparé los optimizadores en dos funciones clásicas de prueba. A la izquierda está
+la función de Rosenbrock, que tiene un valle curvo y estrecho, con el mínimo en el punto uno, uno.</p>
+<p>Lo interesante es que solo los métodos con momento llegan al mínimo en tres mil iteraciones. El descenso de gradiente,
+Adagrad y RMSprop avanzan muy despacio por el fondo del valle, mientras que el momento acumula velocidad en la dirección
+del valle y lo recorre mucho más rápido.</p>
+<p>En la otra función, una cuadrática mal condicionada, apareció un resultado contraintuitivo: el momento con coeficiente 0.9
+fue más lento que el descenso de gradiente simple. La razón es que, para ese condicionamiento, la teoría dice que el valor
+óptimo del momento es aproximadamente 0.4. Con 0.9 el método oscila demasiado. La lección es que el momento no acelera por
+sí solo: hay que ajustarlo al problema.</p>
+
+<h2>6. Etapa II · El optimizador cambia hasta 15.7 puntos <span class="t">2:30</span></h2>
+<p>En la segunda etapa entrené la ResNet-18 desde cero con los siete optimizadores, tres semillas cada uno, quince épocas y
+la misma partición. La tasa de aprendizaje de cada uno la elegí con un método llamado LR range test, que consiste en
+entrenar unas iteraciones aumentando la tasa poco a poco, ver dónde la pérdida es mínima y quedarse un orden de magnitud por debajo.</p>
+<p>El gráfico muestra la exactitud en prueba. La diferencia entre el mejor y el peor es de casi dieciséis puntos: Adagrad
+llega al 91.35 % y SGD solo al 75.67 %. El optimizador, por tanto, importa muchísimo.</p>
+<p>¿Por qué el momento supera tanto a SGD? La fórmula de arriba a la derecha lo explica. Si el gradiente se mantiene más o
+menos constante, la velocidad del momento tiende a g entre uno menos mu. Es decir, el paso efectivo es eta entre uno menos
+mu, que con mu igual a 0.9 es diez veces eta. Como las tasas de aprendizaje de los dos eran parecidas, el momento avanzaba
+unas trece veces más por iteración que SGD.</p>
+<p>¿Y por qué gana Adagrad? Porque su paso, eta entre la raíz de G, se va reduciendo solo durante el entrenamiento. En un
+experimento donde la tasa de aprendizaje es constante, Adagrad es el único que tiene un decaimiento implícito, y eso le
+permite afinar mejor al final.</p>
+<p>Hay otros dos detalles en este experimento. Primero, la variabilidad entre semillas: el momento fue el más estable, con una
+desviación de solo 0.18 puntos, mientras que Nesterov y Adam tuvieron una semilla que cayó al 82 %. Y segundo, con tasa
+constante la exactitud de validación oscilaba mucho de una época a otra, algo que retomaré en la etapa cuatro.</p>
+
+<h2>7. Etapa III · En el caso convexo, la teoría se cumple <span class="t">2:30</span></h2>
+<p>En una red neuronal la función de pérdida no es convexa, y la teoría da pocas garantías. Por eso en la tercera etapa
+construí un problema convexo con los mismos datos. Usé la ResNet-50 preentrenada, congelada, solo para extraer
+características de cada imagen, reduje la dimensión con PCA y entrené encima una regresión logística multiclase con
+regularización L2. Ese problema es fuertemente convexo, tiene un único mínimo, y la teoría predice exactamente cómo de
+rápido converge cada método.</p>
+<p>A la izquierda están las tasas teóricas. El descenso de gradiente converge linealmente con factor uno menos mu entre L. El
+gradiente conjugado depende de la raíz del número de condición, y por eso es mucho más rápido. Y Newton converge de forma
+cuadrática.</p>
+<p>Los resultados coinciden con la teoría con mucha precisión. Para el descenso de gradiente medí 0.9977 y la teoría daba
+0.9980. Para el gradiente conjugado medí 0.845 frente a 0.853 de referencia. Y Newton duplicó las cifras correctas en cada
+paso: le bastaron seis iteraciones, frente a casi cinco mil del descenso de gradiente.</p>
+<p>Pero hay un matiz importante en la tabla: menos iteraciones no significa menos tiempo. Cada iteración de Newton tiene que
+calcular y factorizar una matriz Hessiana de mil por mil, y cuesta 281 milisegundos. L-BFGS, que solo aproxima la
+curvatura, necesita 87 iteraciones, pero cada una cuesta ocho milisegundos, así que llega antes: en 0.79 segundos, frente a
+1.7 de Newton.</p>
+<p>Y apareció un efecto numérico interesante. Cerca del óptimo, la función es tan plana que la diferencia entre f y su mínimo
+queda por debajo de la precisión de la máquina. En ese punto, una búsqueda lineal que compara valores de f ya no puede
+distinguir si un paso mejora o no, y L-BFGS se queda estancado. No es un fallo del algoritmo, sino del límite de la aritmética
+de punto flotante, y lo resolví añadiendo un criterio que detiene el método cuando f deja de bajar.</p>
+
+<h2>8. Etapa IV · Programar η estabiliza el entrenamiento <span class="t">1:45</span></h2>
+<p>En la etapa dos noté un problema: con tasa de aprendizaje constante, la exactitud de validación oscilaba mucho de una época
+a otra. Así que en la cuarta etapa comparé cuatro programaciones de la tasa de aprendizaje: constante, escalonada, coseno y
+OneCycle, todas con el mismo valor máximo.</p>
+<p>El resultado fue claro. La exactitud final apenas cambia: las cuatro quedan entre 89.1 y 89.9 % en prueba. Lo que sí cambia
+es la estabilidad. El gráfico muestra cuánto oscila la validación en las últimas cinco épocas: con la tasa constante, 2.12
+puntos; con la escalonada, solo 0.29. Siete veces menos. Al reducir la tasa al final del entrenamiento, el optimizador se
+asienta en el mínimo en lugar de seguir rebotando alrededor de él.</p>
+<p>También hay un costo: las programaciones con calentamiento, como OneCycle, empiezan con una tasa muy pequeña, y por eso tardan
+más en alcanzar el 90 % de validación, nueve épocas frente a menos de seis de la tasa constante. Y la programación constante
+reprodujo el resultado del momento de la etapa dos, lo que confirma que los experimentos son consistentes.</p>
+
+<h2>9. Etapa IV · La optimización bayesiana gana <span class="t">2:15</span></h2>
+<p>La segunda parte de la etapa cuatro fue la optimización de hiperparámetros: la tasa de aprendizaje, el momento, el weight
+decay y el tamaño de lote. Esto es un problema de optimización de caja negra: no hay gradiente, el resultado es ruidoso y
+cada evaluación cuesta un entrenamiento completo.</p>
+<p>Comparé dos métodos con el mismo presupuesto de veinte pruebas. La búsqueda aleatoria, que prueba configuraciones al azar,
+y TPE, un método de optimización bayesiana que aprende de las pruebas anteriores qué regiones del espacio dan buenos
+resultados y propone las siguientes ahí.</p>
+<p>En el gráfico de la izquierda se ve la mejor exactitud encontrada a medida que avanzan las pruebas. Las cinco primeras son
+iguales en los dos, porque TPE empieza con un arranque aleatorio. A partir de ahí, TPE encuentra una configuración mejor:
+96.9 % de validación, frente a 95 % de la aleatoria. Y concentra sus pruebas en la región buena: trece de sus quince pruebas
+superaron el 90 %, frente a siete de la aleatoria.</p>
+<p>Al reentrenar la mejor configuración de TPE con el presupuesto completo, la exactitud en prueba llegó al 93.15 %, tres
+puntos más que la configuración por defecto. Un detalle interesante: la tasa de aprendizaje óptima resultó ser unas siete
+veces mayor que la que yo había elegido en la etapa dos, lo que confirma que aquella regla era demasiado conservadora.</p>
+<p>En el gráfico de la derecha se ve por qué TPE funciona mejor. Cada punto es una prueba, según su tasa de aprendizaje. La
+búsqueda aleatoria gastó ocho pruebas en tasas menores que diez a la menos tres, que dan resultados malos. TPE aprendió a evitar
+esa región: se concentró en tasas altas y probó con frecuencia lotes pequeños de 32 imágenes. La mejor configuración combina una tasa de 0.029,
+un momento de 0.78, algo de weight decay y lotes de 32.</p>
+
+<h2>10. Modelo final frente a modelo preentrenado <span class="t">1:45</span></h2>
+<p>En la quinta etapa entrené el modelo final: la ResNet-18 desde cero, con mi optimizador con momento y la mejor configuración
+de TPE. Y lo comparé con una ResNet-50 preentrenada en ImageNet y ajustada a las resonancias.</p>
+<p>El preentrenado sigue ganando en exactitud: 95.81 % frente a 92.88 %, y comete la mitad de falsos negativos, 26 frente a 50.
+Pero el modelo entrenado desde cero tiene la mitad de parámetros, 11 millones frente a 23, y es unas nueve veces más rápido
+por imagen.</p>
+<p>Lo más importante es la frase de abajo. En la etapa dos, la misma red entrenada con SGD llegaba al 75.7 %. Con las técnicas
+de optimización de este proyecto, el momento, la programación de la tasa y la búsqueda bayesiana, llegó al 92.9 %. La
+diferencia con un modelo preentrenado pasó de unos veinte puntos a menos de tres.</p>
+<p>Hay que tener en cuenta que la comparación no es del todo igual: el preentrenado usa imágenes en color de 224 píxeles y una red
+más profunda, y además parte de lo que aprendió con millones de imágenes de ImageNet. Precisamente por eso es una buena
+referencia: muestra hasta dónde se puede llegar, y cuánto nos acercamos solo con optimización.</p>
+
+<h2>11. Aplicación web <span class="t">1:00 + demostración 3:00</span></h2>
+<p>Por último, integré los dos modelos en una aplicación web hecha con Gradio. El usuario sube una resonancia y la aplicación
+muestra, lado a lado, la predicción de cada modelo con las probabilidades de las cuatro clases.</p>
+<p>¿Por qué mostrar los dos? Porque los datos lo justifican. Los dos modelos coinciden en el 95 % de las imágenes de prueba, y
+cuando coinciden aciertan el 97.5 %. En cambio, en las 81 imágenes en que no coinciden están justamente los casos difíciles.
+Por eso la aplicación avisa cuando los modelos discrepan, para que ese caso lo revise un especialista. Vamos a verla
+funcionando.</p>
+
+<div class="demo">
+<p><b>DEMOSTRACIÓN EN VIVO (unos 3 minutos).</b> Cambia de la presentación al navegador con la app abierta.</p>
+<ol>
+  <li><b>Tumor de hipófisis</b> (la imagen de tu captura). Sube la imagen, pulsa <i>Clasificar</i> y lee en voz alta:
+  "Los dos modelos dicen tumor de hipófisis, la ResNet-50 con un 93 % y la ResNet-18 con casi un 100 %, y la app indica que
+  coinciden."</li>
+  <li><b>Una imagen sin tumor.</b> Comenta: "Aquí los dos coinciden en que no hay tumor; recuerden que la especificidad de los
+  dos modelos es prácticamente del 100 %."</li>
+  <li><b>Un meningioma.</b> Comenta las probabilidades de cada modelo.</li>
+  <li><b>Un glioma</b> (prueba varios hasta encontrar uno en que discrepen o tengan confianza baja). Comenta: "Este es el caso
+  difícil del que hablaba: los gliomas. Aquí los modelos no coinciden y la app lo avisa. Es exactamente el tipo de imagen que
+  debería revisar un médico."</li>
+  <li><i>(Opcional)</i> <b>Una imagen que no es una resonancia</b>, por ejemplo una foto cualquiera. Comenta: "Una limitación: los
+  modelos solo conocen cuatro clases, así que siempre responden una de ellas, aunque la imagen no sea una resonancia. Por eso la
+  app lleva la advertencia de que no es una herramienta de diagnóstico."</li>
+</ol>
+<p>Vuelve a la presentación y continúa con la diapositiva 12.</p>
+</div>
+
+<h2>12. Errores clínicos: el reto sigue siendo el glioma <span class="t">1:30</span></h2>
+<p>Desde el punto de vista médico, el error más grave es el falso negativo: decir que no hay tumor cuando sí lo hay. Estas son
+las matrices de confusión de los dos modelos en prueba. En los dos, los falsos negativos se concentran en los gliomas: 40 de
+los 50 en el modelo desde cero, y los 26 del preentrenado.</p>
+<p>Intenté corregirlo con un umbral de decisión: exigir una probabilidad alta de "sin tumor" antes de declarar sano a un
+paciente, eligiendo ese umbral con el conjunto de validación. Pero no funcionó en prueba. En validación el modelo ya casi no
+tenía falsos negativos, así que el umbral elegido no cambió nada. Es otra vez la diferencia de distribución que mencioné al
+principio: la validación no representa bien los gliomas del conjunto de prueba. Además, el modelo se equivoca con mucha
+confianza: para eliminar casi todos los falsos negativos habría que aceptar más de doscientos falsos positivos.</p>
+<p>Para corregirlo de verdad haría falta un conjunto de calibración que represente bien los datos reales, o dar más peso a los
+errores en gliomas durante el entrenamiento. Lo dejo como la principal línea de trabajo futuro.</p>
+
+<h2>13. Conclusiones <span class="t">1:30</span></h2>
+<p>Para cerrar, cuatro conclusiones.</p>
+<p>Primera: la tasa de aprendizaje es el hiperparámetro decisivo. Explica la ventaja del momento sobre SGD, el éxito de Adagrad,
+la estabilidad que dan las programaciones y la mejora que encontró la búsqueda bayesiana.</p>
+<p>Segunda: en el caso convexo, la teoría se cumple con mucha precisión. El descenso de gradiente y el gradiente conjugado
+convergen con las tasas teóricas, con un error menor del uno por ciento, y Newton converge de forma cuadrática.</p>
+<p>Tercera: menos iteraciones no significa menos tiempo. Newton necesitó solo seis iteraciones, pero L-BFGS llegó antes, porque
+cada una de sus iteraciones es mucho más barata.</p>
+<p>Y cuarta: la optimización cuidadosa acercó mucho la red entrenada desde cero al modelo preentrenado, a menos de tres puntos y
+con la mitad de parámetros, aunque el preentrenamiento sigue ganando. El principal problema abierto es la diferencia de
+distribución entre los conjuntos de datos, que concentra los errores en los gliomas.</p>
+
+<h2>14. Gracias <span class="t">0:15</span></h2>
+<p>Esto ha sido todo. Muchas gracias por su atención.</p>
+
+<h2 class="pb" style="background:#0F7C8C">Consejos para grabar</h2>
+<ul>
+  <li><b>Presentación:</b> ábrela en PowerPoint o en Google Slides en modo presentación. Si usas PowerPoint en computadora, la
+  <i>vista del moderador</i> muestra las notas de cada diapositiva, que son un resumen de este guion.</li>
+  <li><b>Grabación de pantalla:</b> en la tableta Samsung, desliza el panel rápido y usa <i>Grabar pantalla</i> con sonido del
+  micrófono. En computadora puedes usar OBS Studio (gratis) o la grabación de pantalla de Windows (Win + Alt + R) o de Mac
+  (Cmd + Shift + 5).</li>
+  <li><b>La app:</b> para la demostración necesitas el enlace de Gradio activo. Ejecuta antes la última celda del notebook de la
+  semana 5 (o súbelo con los dos <code>.pth</code> y ejecuta solo la celda de la app). Ten preparadas en una carpeta las imágenes
+  que vas a usar: puedes sacarlas de la carpeta <i>Testing</i> del dataset (una de cada clase y varios gliomas).</li>
+  <li><b>Ensaya una vez</b> con cronómetro. Si quedas por debajo de 20 minutos, alarga la demostración con más imágenes o explica
+  con más calma las diapositivas 6, 7 y 9, que son las centrales.</li>
+  <li><b>Audio:</b> graba en un lugar silencioso y con el micrófono cerca. Si te equivocas, haz una pausa y repite la frase: luego
+  puedes recortar ese trozo.</li>
+  <li><b>Si el video es muy pesado</b> para Classroom, súbelo a Google Drive o YouTube (oculto) y entrega el enlace.</li>
+</ul>
+
+</body>
+</html>
