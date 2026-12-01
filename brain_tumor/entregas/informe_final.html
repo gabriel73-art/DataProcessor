@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Informe final – Proyecto final MEMAD</title>
+<style>
+  @page { size: Letter; margin: 2cm 2cm 2cm 2cm; }
+  body { font-family: "Liberation Serif", "Times New Roman", serif; font-size: 11pt; line-height: 1.4; color: #111; text-align: justify; }
+  h1 { font-size: 18pt; text-align: center; margin: 0 0 6pt; }
+  h2 { font-size: 13.5pt; border-bottom: 1px solid #444; padding-bottom: 2pt; margin-top: 20pt; text-align: left; }
+  h2, h3, h4 { break-after: avoid; page-break-after: avoid; text-align: left; }
+  h3 { font-size: 11.5pt; margin: 12pt 0 4pt; }
+  h4 { font-size: 11pt; margin: 8pt 0 2pt; font-style: italic; font-weight: normal; }
+  .portada { text-align: center; margin-top: 30pt; }
+  .portada .sub { font-size: 13pt; margin: 10pt 0 26pt; }
+  .portada .meta { font-size: 11.5pt; line-height: 1.7; }
+  .resumen { border: 1px solid #999; background: #f7f7f7; padding: 8pt 12pt; margin: 26pt 0 0; font-size: 10.5pt; }
+  table { border-collapse: collapse; width: 100%; margin: 6pt 0 10pt; font-size: 9.5pt; text-align: left; }
+  tr { page-break-inside: avoid; }
+  table.keep { page-break-inside: avoid; break-inside: avoid; }
+  th, td { border: 1px solid #888; padding: 3pt 5pt; vertical-align: top; }
+  th { background: #e8e8e8; }
+  td.c, th.c { text-align: center; }
+  table.res td.c { white-space: nowrap; }
+  table.res { font-size: 9pt; }
+  table.res th { font-size: 8.5pt; }
+  ul, ol { margin: 2pt 0 4pt; padding-left: 16pt; }
+  li { margin: 2pt 0; }
+  figure { margin: 8pt 0; text-align: center; page-break-inside: avoid; }
+  figure img { width: 100%; }
+  figcaption { font-size: 9.5pt; color: #333; margin-top: 2pt; text-align: center; }
+  .nota { font-size: 9.5pt; color: #333; }
+  .pb { page-break-before: always; }
+  code { font-family: "DejaVu Sans Mono", monospace; font-size: 9pt; }
+  .katex { font-size: 1em; }
+  td .katex, th .katex, figcaption .katex { font-size: 0.95em; }
+  .ecuaciones .katex { font-size: 1.08em; }
+  .ecuaciones { break-inside: avoid; page-break-inside: avoid; margin: 6pt 0; }
+  .ecuaciones .katex-display { margin: 4pt 0; }
+  .pend { background: #fff3b0; }
+  .refs li { margin: 3pt 0; text-align: left; }
+  .indice { columns: 2; font-size: 10.5pt; }
+  .indice li { margin: 1pt 0; }
+</style>
+</head>
+<body>
+
+<div class="portada">
+<h1>Estudio comparativo de algoritmos de optimización para el entrenamiento de redes neuronales convolucionales en la clasificación de tumores cerebrales en MRI</h1>
+<p class="sub"><b>Proyecto final – MEMAD · Informe final</b></p>
+<p class="meta">
+  Alumno: Gabriel Monteagudo<br>
+  Código: 326056195<br>
+  Centro Universitario de Ciencias Exactas e Ingenierías (CUCEI)<br>
+  Universidad de Guadalajara<br>
+  7 de diciembre de 2026
+</p>
+</div>
+
+<div class="resumen">
+<b>Resumen.</b> Este trabajo usa la clasificación de resonancias magnéticas cerebrales en cuatro clases (glioma,
+meningioma, tumor de hipófisis y sin tumor) como caso de estudio para analizar algoritmos de optimización. Se
+implementaron desde cero siete optimizadores de primer orden (SGD, momento, Nesterov, Adagrad, RMSprop, Adam y AdamW),
+validados numéricamente contra PyTorch, y cuatro métodos para un problema convexo (descenso de gradiente, gradiente
+conjugado, L-BFGS y Newton). En una ResNet-18 entrenada desde cero, el optimizador marcó diferencias de hasta 15.7 puntos
+de exactitud, y el momento superó a SGD gracias a un paso efectivo diez veces mayor. En el caso convexo, las tasas de
+convergencia medidas coincidieron con las teóricas (por ejemplo, 0.9977 frente a 0.9980 para descenso de gradiente).
+Las programaciones de la tasa de aprendizaje redujeron hasta 7 veces las oscilaciones de la validación, y la optimización
+bayesiana (TPE) encontró una configuración mejor que la búsqueda aleatoria con el mismo presupuesto, lo que elevó la
+exactitud en prueba del modelo entrenado desde cero al 93.15 %. El modelo final se comparó con una ResNet-50
+preentrenada y ambos se integraron en una aplicación web. El análisis de errores identificó una diferencia de
+distribución entre los conjuntos de entrenamiento y prueba que concentra los falsos negativos en la clase glioma.
+</div>
+
+<h3 style="margin-top:22pt">Contenido</h3>
+<ol class="indice">
+  <li>Introducción</li><li>Datos</li><li>Marco teórico</li><li>Metodología</li><li>Resultados</li>
+  <li>Discusión</li><li>Limitaciones</li><li>Conclusiones</li><li>Referencias</li>
+</ol>
+
+<h2 class="pb">1. Introducción</h2>
+<p>Entrenar una red neuronal consiste en resolver un problema de optimización: encontrar los parámetros que minimizan una
+función de pérdida sobre los datos. La elección del algoritmo y de sus hiperparámetros determina la rapidez con la que se
+llega a una buena solución, la estabilidad del proceso y, en último término, la calidad del modelo. Este proyecto estudia
+esa elección de forma sistemática, usando como caso de estudio la clasificación de tumores cerebrales en imágenes de
+resonancia magnética (MRI).</p>
+<p>Una primera versión del proyecto ajustaba una red preentrenada. Como en ese enfoque el problema de optimización ya está
+resuelto en gran parte por el preentrenamiento, el proyecto se reorientó para que la optimización fuera el eje central y la
+clasificación médica, el caso de aplicación.</p>
+<h3>Objetivos</h3>
+<ol>
+  <li><b>O1.</b> Implementar desde cero optimizadores de primer orden y validarlos numéricamente.</li>
+  <li><b>O2.</b> Compararlos entrenando una red convolucional sin pesos preentrenados, con un protocolo justo.</li>
+  <li><b>O3.</b> Estudiar un problema convexo y contrastar las tasas de convergencia teóricas de métodos de primer y segundo
+  orden con las observadas.</li>
+  <li><b>O4.</b> Analizar la programación de la tasa de aprendizaje y la optimización de hiperparámetros como problema de caja negra.</li>
+  <li><b>O5.</b> Construir un modelo final, compararlo con un modelo preentrenado e integrarlo en una aplicación web.</li>
+</ol>
+
+<h2>2. Datos</h2>
+<p>Se usó el <i>Brain Tumor MRI Dataset</i> [1], que reúne imágenes de tres fuentes públicas: figshare [2], SARTAJ [3] y
+Br35H [4]. Contiene 7 200 imágenes de cortes 2D en cuatro clases equilibradas.</p>
+<table class="keep">
+  <tr><th>Conjunto</th><th class="c">Por clase</th><th class="c">Total</th><th>Uso</th></tr>
+  <tr><td>Entrenamiento</td><td class="c">1 190</td><td class="c">4 760</td><td>Ajuste de los parámetros</td></tr>
+  <tr><td>Validación</td><td class="c">210</td><td class="c">840</td><td>Selección del modelo, <i>early stopping</i> e hiperparámetros</td></tr>
+  <tr><td>Prueba</td><td class="c">400</td><td class="c">1 600</td><td>Evaluación final, una sola vez por modelo</td></tr>
+</table>
+<p>La validación es un 15 % estratificado de la carpeta <i>Training</i>, con semilla fija, y es la misma en todos los
+experimentos. La carpeta <i>Testing</i> solo se usó para la evaluación final. Para la red entrenada desde cero, las
+imágenes se convirtieron a escala de grises de 128 × 128 y se normalizaron con la media y la desviación del conjunto de
+entrenamiento. Como aumento de datos se aplicaron volteos horizontales y desplazamientos aleatorios de ±8 píxeles.</p>
+<p><b>Una observación transversal.</b> En todos los experimentos la exactitud de validación superó a la de prueba en
+4–8 puntos, y los errores se concentraron en los gliomas. Esto indica una <b>diferencia de distribución</b> entre las
+carpetas <i>Training</i> y <i>Testing</i>, probablemente ligada a las distintas fuentes del conjunto de datos, y condiciona
+varias conclusiones del trabajo.</p>
+
+<h2 class="pb">3. Marco teórico</h2>
+<h3>3.1 El entrenamiento como problema de optimización</h3>
+<p>Dados \(n\) ejemplos \((x_i, y_i)\) y un modelo \(f_\theta\) con parámetros \(\theta\), se minimiza el riesgo
+empírico regularizado:</p>
+<div class="ecuaciones">
+$$\min_{\theta}\; F(\theta) = \frac{1}{n}\sum_{i=1}^{n} \ell\big(f_\theta(x_i),\, y_i\big) + \frac{\lambda}{2}\|\theta\|^2,
+\qquad \ell(z, y) = -\log \frac{e^{z_y}}{\sum_k e^{z_k}}$$
+</div>
+<p>donde \(\ell\) es la entropía cruzada. En una red profunda \(F\) no es convexa. En la práctica se usa un gradiente
+estocástico \(g_t\), calculado sobre un lote aleatorio de \(B\) ejemplos, como estimador insesgado de \(\nabla F(\theta_t)\).</p>
+
+<h3>3.2 Métodos de primer orden</h3>
+<div class="ecuaciones">
+$$\textbf{SGD:}\quad \theta_{t+1} = \theta_t - \eta\, g_t$$
+$$\textbf{Momento [5]:}\quad v_{t+1} = \mu\, v_t + g_t, \qquad \theta_{t+1} = \theta_t - \eta\, v_{t+1}$$
+$$\textbf{Nesterov [6]:}\quad v_{t+1} = \mu\, v_t + g_t, \qquad \theta_{t+1} = \theta_t - \eta\,\big(g_t + \mu\, v_{t+1}\big)$$
+$$\textbf{Adagrad [7]:}\quad G_{t+1} = G_t + g_t^{2}, \qquad \theta_{t+1} = \theta_t - \frac{\eta}{\sqrt{G_{t+1}} + \varepsilon}\, g_t$$
+$$\textbf{RMSprop [8]:}\quad s_{t+1} = \alpha\, s_t + (1-\alpha)\, g_t^{2}, \qquad \theta_{t+1} = \theta_t - \frac{\eta}{\sqrt{s_{t+1}} + \varepsilon}\, g_t$$
+$$\textbf{Adam [9]:}\quad m_{t+1} = \beta_1 m_t + (1-\beta_1) g_t,\quad v_{t+1} = \beta_2 v_t + (1-\beta_2) g_t^{2},\quad
+\theta_{t+1} = \theta_t - \eta\,\frac{\hat m_{t+1}}{\sqrt{\hat v_{t+1}} + \varepsilon}$$
+$$\hat m_{t+1} = \frac{m_{t+1}}{1-\beta_1^{\,t+1}}, \qquad \hat v_{t+1} = \frac{v_{t+1}}{1-\beta_2^{\,t+1}}, \qquad
+\textbf{AdamW [10]:}\;\; \theta_t \leftarrow (1 - \eta\lambda)\,\theta_t \text{ antes del paso de Adam}$$
+</div>
+<p>Las operaciones con cuadrados, raíces y cocientes son por componentes. Dos propiedades se usan más adelante:</p>
+<ul>
+  <li><b>Paso efectivo del momento.</b> Si el gradiente es aproximadamente constante, \(v_t \to g/(1-\mu)\), así que el
+  paso efectivo es \(\eta/(1-\mu)\): diez veces \(\eta\) para \(\mu = 0.9\).</li>
+  <li><b>Decaimiento implícito de Adagrad.</b> Como \(G_t\) solo crece, su paso efectivo \(\eta/\sqrt{G_t}\) disminuye a lo
+  largo del entrenamiento sin necesidad de programarlo.</li>
+</ul>
+
+<h3>3.3 Convexidad y tasas de convergencia</h3>
+<p>Si \(F\) es \(\mu\)-fuertemente convexa y su gradiente es \(L\)-Lipschitz, entonces
+\(\mu I \preceq \nabla^2 F \preceq L I\), el mínimo \(\theta^*\) es único y el número de condición \(\kappa = L/\mu\)
+controla la dificultad del problema. Con \(e_k = \|\theta_k - \theta^*\|\) [11]:</p>
+<table class="keep">
+  <tr><th>Método</th><th>Iteración</th><th>Convergencia (local)</th></tr>
+  <tr><td>Descenso de gradiente, paso \(1/L\)</td><td>\(\theta_{k+1} = \theta_k - \tfrac{1}{L}\nabla F(\theta_k)\)</td><td>Lineal: \(e_{k+1} \le \big(1 - \tfrac{\mu}{L}\big) e_k\)</td></tr>
+  <tr><td>Gradiente conjugado (Polak–Ribière [12])</td><td>\(d_{k+1} = -\nabla F_{k+1} + \beta_k d_k\), búsqueda lineal</td><td>Lineal; referencia cuadrática \(\frac{\sqrt{\kappa}-1}{\sqrt{\kappa}+1}\)</td></tr>
+  <tr><td>L-BFGS [13]</td><td>\(\theta_{k+1} = \theta_k - \alpha_k H_k \nabla F_k\), con \(H_k\) de los últimos \(m\) pasos</td><td>Lineal garantizada (BFGS completo: superlineal)</td></tr>
+  <tr><td>Newton</td><td>\(\theta_{k+1} = \theta_k - \big[\nabla^2 F(\theta_k)\big]^{-1} \nabla F(\theta_k)\)</td><td>Cuadrática: \(e_{k+1} \le C\, e_k^{2}\)</td></tr>
+</table>
+
+<h3>3.4 Programación de la tasa de aprendizaje</h3>
+<p>Con \(t \in [0,1)\) la fracción completada del entrenamiento, \(\eta_t = \eta_{\max}\, s(t)\). Se estudiaron la tasa
+constante, la escalonada, la de coseno [14] y OneCycle [15]:</p>
+<div class="ecuaciones">
+$$s_{\cos}(t) = \tfrac{1}{2}\big(1 + \cos \pi t\big), \qquad
+s_{\text{1cycle}}(t) = \begin{cases} \tfrac{1}{25} + \tfrac{24}{25}\,\tfrac{t}{0.3} & t < 0.3 \\[3pt] \tfrac{1}{2}\big(1 + \cos\tfrac{\pi(t-0.3)}{0.7}\big) & t \ge 0.3 \end{cases}$$
+</div>
+<p>El <i>LR range test</i> [16] estima la escala de \(\eta\) entrenando unas iteraciones con \(\eta\) creciente exponencialmente
+y localizando el valor \(\eta_{\min}\) con menor pérdida.</p>
+
+<h3>3.5 Optimización de hiperparámetros</h3>
+<p>Buscar \(x^* = \arg\max_{x} h(x)\), donde \(h\) es la exactitud de validación tras entrenar con los hiperparámetros \(x\),
+es un problema de <b>caja negra</b>: sin gradiente, ruidoso y caro de evaluar. La búsqueda aleatoria [17] muestrea \(x\) de
+forma independiente. El estimador TPE [18], un método de optimización bayesiana, divide las evaluaciones previas según un
+cuantil \(h^\dagger\) y propone el punto que maximiza el cociente de densidades:</p>
+<div class="ecuaciones">
+$$\ell(x) = p\big(x \mid h(x) \ge h^\dagger\big), \qquad g(x) = p\big(x \mid h(x) < h^\dagger\big), \qquad
+x_{\text{nuevo}} = \arg\max_x \frac{\ell(x)}{g(x)}$$
+</div>
+
+<h2 class="pb">4. Metodología</h2>
+<p>El trabajo se desarrolló en cinco etapas semanales, en Google Colab con GPU, PyTorch [19], Optuna [20] y Gradio [21]. Todos
+los optimizadores y métodos de optimización se implementaron desde cero; las librerías se usaron solo para la diferenciación
+automática y como referencia de validación.</p>
+<table class="keep">
+  <tr><th style="width:10%">Etapa</th><th style="width:38%">Experimento</th><th>Protocolo</th></tr>
+  <tr><td>I</td><td>Implementación y validación de 7 optimizadores; funciones de prueba 2D; modelo de referencia</td>
+      <td>Comparación con <code>torch.optim</code> en doble precisión (200 pasos); cuadrática rotada con κ = 20 y función de Rosenbrock, con η elegida por búsqueda en rejilla; ResNet-50 preentrenada [22, 23] ajustada</td></tr>
+  <tr><td>II</td><td>Comparación de optimizadores en una CNN desde cero</td>
+      <td>ResNet-18 sin preentrenar, 15 épocas, lote 64, η constante elegida con el <i>LR range test</i> (\(\eta_{\min}/10\)), 3 semillas</td></tr>
+  <tr><td>III</td><td>Caso convexo</td>
+      <td>Características de la ResNet-50 congelada → PCA (256) → regresión logística multiclase L2 (λ = 10⁻³, D = 1 028 parámetros); GD, CG, L-BFGS y Newton</td></tr>
+  <tr><td>IV</td><td>Programación de η, optimización de hiperparámetros y errores clínicos</td>
+      <td>Momento con 4 programaciones × 3 semillas; búsqueda aleatoria frente a TPE (20 pruebas de 8 épocas cada una), reentrenamiento de las mejores configuraciones con 3 semillas; umbral de decisión</td></tr>
+  <tr><td>V</td><td>Modelo final, comparación y aplicación web</td>
+      <td>ResNet-18 con la mejor configuración de TPE frente a la ResNet-50 preentrenada; aplicación Gradio con los dos modelos</td></tr>
+</table>
+<p>En todos los experimentos con redes, el modelo se seleccionó por la mejor época de validación y el conjunto de prueba se
+evaluó una sola vez con ese modelo.</p>
+
+<h2>5. Resultados</h2>
+
+<h3>5.1 Validación de las implementaciones y funciones de prueba (etapa I)</h3>
+<p>Las implementaciones propias reprodujeron las de PyTorch con diferencias máximas en los parámetros de entre 0 y
+1.8 × 10⁻¹⁶, es decir, al nivel del redondeo en doble precisión, en los nueve casos probados (incluidas las variantes con
+regularización L2 y AdamW). Al eliminar a propósito la corrección de sesgo de Adam, la prueba falló con diferencias del orden
+de 10⁻², lo que confirma que detecta errores reales.</p>
+<figure>
+  <img src="../semana1/resultados/trayectorias_rosenbrock.png" style="width:92%">
+  <figcaption>Figura 1. Trayectorias y valor de la función de Rosenbrock para cada optimizador (3 000 iteraciones, η elegida por búsqueda en rejilla).</figcaption>
+</figure>
+<table class="res keep">
+  <tr><th>Optimizador</th><th class="c">Cuadrática κ = 20: iteraciones hasta \(\|w-w^*\| < 10^{-3}\)</th><th class="c">Rosenbrock: iteraciones hasta \(\|w-w^*\| < 10^{-3}\)</th></tr>
+  <tr><td>GD</td><td class="c">132</td><td class="c">no alcanza</td></tr>
+  <tr><td>Momento (0.9)</td><td class="c">139</td><td class="c"><b>858</b></td></tr>
+  <tr><td>Nesterov (0.9)</td><td class="c"><b>47</b></td><td class="c">1 573</td></tr>
+  <tr><td>Adagrad</td><td class="c">78</td><td class="c">no alcanza</td></tr>
+  <tr><td>RMSprop</td><td class="c">82</td><td class="c">no alcanza</td></tr>
+  <tr><td>Adam</td><td class="c">136</td><td class="c">1 390</td></tr>
+</table>
+<p>En la cuadrática, el momento con \(\mu = 0.9\) fue más lento que GD porque el valor óptimo para κ = 20 es
+\(\mu^* = \big(\tfrac{\sqrt\kappa-1}{\sqrt\kappa+1}\big)^2 \approx 0.40\). En el valle curvo de Rosenbrock, solo los métodos
+con momento llegaron al mínimo. El modelo de referencia (ResNet-50 preentrenada y ajustada) obtuvo un <b>96.00 %</b> en
+prueba, con 29 gliomas clasificados como "sin tumor".</p>
+
+<h3>5.2 Optimizadores en una CNN entrenada desde cero (etapa II)</h3>
+<table class="res keep">
+  <tr><th>Optimizador</th><th class="c">η</th><th class="c">Mejor val. acc. (%)</th><th class="c">Test acc. (%)</th><th class="c">Pérdida train final</th><th class="c">Época val ≥ 90 %</th><th class="c">s / época</th></tr>
+  <tr><td>SGD</td><td class="c">3.2e-3</td><td class="c">84.13 ± 1.47</td><td class="c">75.67 ± 1.39</td><td class="c">0.460</td><td class="c">no alcanza</td><td class="c">2.0</td></tr>
+  <tr><td>Momento</td><td class="c">4.1e-3</td><td class="c">95.28 ± 0.84</td><td class="c">89.85 ± 0.18</td><td class="c">0.108</td><td class="c">8.3</td><td class="c">2.1</td></tr>
+  <tr><td>Nesterov</td><td class="c">3.4e-3</td><td class="c">93.77 ± 1.82</td><td class="c">87.44 ± 4.39</td><td class="c">0.111</td><td class="c">6.7</td><td class="c">2.2</td></tr>
+  <tr><td><b>Adagrad</b></td><td class="c">2.0e-3</td><td class="c"><b>95.91 ± 0.60</b></td><td class="c"><b>91.35 ± 1.17</b></td><td class="c"><b>0.074</b></td><td class="c"><b>5.3</b></td><td class="c">2.1</td></tr>
+  <tr><td>RMSprop</td><td class="c">2.5e-5</td><td class="c">91.47 ± 1.11</td><td class="c">86.69 ± 0.22</td><td class="c">0.203</td><td class="c">10.3</td><td class="c">2.2</td></tr>
+  <tr><td>Adam</td><td class="c">3.2e-3</td><td class="c">92.90 ± 1.85</td><td class="c">85.62 ± 3.22</td><td class="c">0.164</td><td class="c">9.3</td><td class="c">2.4</td></tr>
+  <tr><td>AdamW</td><td class="c">2.0e-3</td><td class="c">94.72 ± 0.38</td><td class="c">88.83 ± 2.25</td><td class="c">0.141</td><td class="c">7.7</td><td class="c">2.5</td></tr>
+</table>
+<figure>
+  <img src="../semana2/resultados/curvas_optimizadores.png" style="width:90%">
+  <figcaption>Figura 2. Curvas de aprendizaje de los siete optimizadores (media ± desviación estándar de 3 semillas).</figcaption>
+</figure>
+<p>El optimizador marcó una diferencia de 15.7 puntos en prueba entre Adagrad (91.35 %) y SGD (75.67 %). La ventaja del
+momento sobre SGD se explica en buena parte por su paso efectivo: con η parecidas, \(\eta/(1-\mu)\) es unas 13 veces mayor.
+Adagrad, el único método con un decaimiento implícito del paso, obtuvo la menor pérdida y la convergencia más rápida. Con
+tasa constante, la validación oscilaba mucho entre épocas: hasta 87.1 ± 15.1 % en la última época de Adagrad, frente al
+95.9 % de su mejor época.</p>
+
+<h3>5.3 Caso convexo: primer frente a segundo orden (etapa III)</h3>
+<p>En el óptimo, \(\mu = 1.0\times10^{-3}\), \(L = 0.159\) y \(\kappa = 158.6\). Los cuatro métodos convergieron al mismo
+clasificador (85.5 % en prueba), como garantiza la convexidad estricta.</p>
+<figure>
+  <img src="../semana3/resultados/convergencia.png" style="width:90%">
+  <figcaption>Figura 3. \(f - f^*\) y \(\|\nabla f\|\) por iteración y por tiempo en la regresión logística (D = 1 028).</figcaption>
+</figure>
+<table class="res keep">
+  <tr><th>Método</th><th class="c">Iter. hasta \(f - f^* \le 10^{-12}\)</th><th class="c">Tiempo hasta \(10^{-12}\) (s)</th><th class="c">ms / iteración</th><th class="c">\(\rho\) empírica</th><th class="c">\(\rho\) teórica / referencia</th></tr>
+  <tr><td>GD</td><td class="c">4 814</td><td class="c">37.7</td><td class="c">7.9</td><td class="c">0.99772</td><td class="c">\(1-\mu/L = 0.99800\)</td></tr>
+  <tr><td>CG</td><td class="c">80</td><td class="c">3.8</td><td class="c">87.6</td><td class="c">0.8454</td><td class="c">\(\frac{\sqrt\kappa-1}{\sqrt\kappa+1} = 0.8529\)</td></tr>
+  <tr><td>L-BFGS</td><td class="c">87</td><td class="c"><b>0.79</b></td><td class="c">8.5</td><td class="c">0.8619</td><td class="c">— (lineal garantizada)</td></tr>
+  <tr><td>Newton</td><td class="c"><b>6</b></td><td class="c">1.70</td><td class="c">281.5</td><td class="c">cuadrática</td><td class="c">\(e_{k+1}/e_k^2\) acotado (0.04–0.27)</td></tr>
+</table>
+<p>La teoría se cumplió con precisión: GD convergió con la tasa \(1-\mu/L\) calculada con la cota de \(L\), CG siguió la
+referencia en \(\sqrt\kappa\), y Newton duplicó las cifras correctas en cada iteración (error de \(3\times10^{-3}\) a
+\(2\times10^{-6}\) y a \(1\times10^{-12}\)). Pese a necesitar 6 iteraciones, Newton fue más lento en tiempo que L-BFGS, porque
+cada iteración requiere formar y factorizar una Hessiana de 1 028 × 1 028. También se observó el límite de la precisión de
+la máquina: cerca del óptimo, \(f - f^* \approx \|\nabla f\|^2/(2\mu)\) cae por debajo del redondeo de \(f\), y una búsqueda
+lineal basada en valores de \(f\) deja de distinguir mejoras.</p>
+
+<h3>5.4 Programación de la tasa de aprendizaje (etapa IV)</h3>
+<table class="res keep">
+  <tr><th>Programación</th><th class="c">Mejor val. acc. (%)</th><th class="c">Desv. val. últimas 5 épocas (pp)</th><th class="c">Test acc. (%)</th><th class="c">Época val ≥ 90 %</th></tr>
+  <tr><td>Constante</td><td class="c">95.40 ± 0.50</td><td class="c">2.12</td><td class="c">89.25 ± 0.60</td><td class="c">5.7</td></tr>
+  <tr><td>Escalonada</td><td class="c">95.04 ± 0.45</td><td class="c"><b>0.29</b></td><td class="c">89.12 ± 0.54</td><td class="c">5.7</td></tr>
+  <tr><td>Coseno</td><td class="c"><b>95.79 ± 0.27</b></td><td class="c">0.87</td><td class="c"><b>89.87 ± 0.45</b></td><td class="c">7.3</td></tr>
+  <tr><td>OneCycle</td><td class="c">95.63 ± 0.48</td><td class="c">1.24</td><td class="c">89.62 ± 0.32</td><td class="c">9.0</td></tr>
+</table>
+<p>Con el mismo \(\eta_{\max}\), la forma de la programación apenas cambió la exactitud final (menos de 0.8 puntos), pero
+reducir \(\eta\) al final hizo que el modelo se asentara: la programación escalonada oscila 7 veces menos que la constante.
+Las programaciones con calentamiento tardan más en alcanzar el 90 % de validación.</p>
+
+<h3>5.5 Optimización de hiperparámetros: búsqueda aleatoria frente a TPE (etapa IV)</h3>
+<figure>
+  <img src="../semana4/resultados/hpo_mejor_valor.png" style="width:92%">
+  <figcaption>Figura 4. Mejor exactitud de validación encontrada frente al número de pruebas (izquierda) y resultado de cada prueba según η (derecha).</figcaption>
+</figure>
+<table class="res keep">
+  <tr><th>Configuración (15 épocas, 3 semillas)</th><th class="c">\(\eta\)</th><th class="c">\(\mu\)</th><th class="c">\(\lambda_{\text{wd}}\)</th><th class="c">Lote</th><th class="c">\(\eta/(1-\mu)\)</th><th class="c">Test acc. (%)</th></tr>
+  <tr><td>Por defecto (coseno)</td><td class="c">4.1e-3</td><td class="c">0.90</td><td class="c">0</td><td class="c">64</td><td class="c">0.041</td><td class="c">89.87 ± 0.45</td></tr>
+  <tr><td>Mejor de la búsqueda aleatoria</td><td class="c">2.2e-2</td><td class="c">0.93</td><td class="c">8.2e-3</td><td class="c">32</td><td class="c">0.29</td><td class="c">92.04 ± 0.13</td></tr>
+  <tr><td><b>Mejor de TPE</b></td><td class="c">2.9e-2</td><td class="c">0.78</td><td class="c">7.6e-3</td><td class="c">32</td><td class="c">0.13</td><td class="c"><b>93.15 ± 0.42</b></td></tr>
+</table>
+<p>Con 20 pruebas cada una, TPE alcanzó 96.90 % de validación (prueba 12) frente a 95.00 % de la búsqueda aleatoria, que no
+mejoró después de la prueba 4. Tras su arranque aleatorio, 13 de las 15 pruebas de TPE superaron el 90 %, frente a 7 de 15.
+La mejor configuración usa una \(\eta\) unas 7 veces mayor que la elegida con la regla \(\eta_{\min}/10\) de la etapa II, lo
+que indica que esa regla fue conservadora.</p>
+
+<h3>5.6 Modelo final y comparación con el modelo preentrenado (etapa V)</h3>
+<p class="pend">[Pendiente: se completa con los resultados del notebook de la semana 5.]</p>
+
+<h3>5.7 Errores clínicos</h3>
+<p>El error más grave es el falso negativo: un tumor clasificado como "sin tumor". El mejor modelo entrenado desde cero de la
+etapa IV tuvo una sensibilidad para detectar tumor del 95.58 % (53 falsos negativos, 42 de ellos gliomas) y una
+especificidad del 100 %. Se probó a exigir \(p_{\text{sin tumor}} \ge \tau\) para declarar a un paciente sano, con \(\tau\)
+elegido en validación. Como en validación la sensibilidad ya superaba el 99 %, el procedimiento eligió \(\tau = 0\) y no
+corrigió los errores de prueba. Además, para eliminar casi todos los falsos negativos en prueba habría que aceptar más de
+200 falsos positivos, porque el modelo se equivoca con mucha confianza.</p>
+<figure>
+  <img src="../semana4/resultados/umbral_fn_fp.png" style="width:62%">
+  <figcaption>Figura 5. Falsos negativos y falsos positivos en prueba según el umbral \(\tau\).</figcaption>
+</figure>
+
+<h2>6. Discusión</h2>
+<ul>
+  <li><b>La tasa de aprendizaje es el hiperparámetro más influyente.</b> Explica la ventaja del momento sobre SGD (paso
+  efectivo \(\eta/(1-\mu)\)), el buen resultado de Adagrad (paso decreciente), la estabilidad que dan las programaciones y la
+  mejora lograda por TPE, cuya configuración ganadora usa una \(\eta\) siete veces mayor.</li>
+  <li><b>La teoría de la optimización convexa predice muy bien el comportamiento local.</b> Las tasas de GD y CG coinciden con
+  las teóricas con un error menor del 1 %, y Newton muestra convergencia cuadrática. En las redes neuronales, en cambio, la
+  teoría solo orienta: los resultados hay que medirlos.</li>
+  <li><b>Menos iteraciones no significa menos tiempo.</b> Newton converge en 6 iteraciones, pero L-BFGS llega antes porque
+  cada iteración es unas 33 veces más barata. El costo \(O(D^3)\) de Newton lo hace inviable en redes con millones de parámetros.</li>
+  <li><b>La búsqueda informada supera a la aleatoria</b> con el mismo número de evaluaciones, porque concentra las pruebas en la
+  región prometedora y evita las tasas de aprendizaje pequeñas.</li>
+  <li><b>El preentrenamiento sigue siendo ventajoso para este conjunto de datos</b>, en exactitud y en falsos negativos, aunque
+  la optimización cuidadosa redujo la diferencia del modelo entrenado desde cero.</li>
+  <li><b>La diferencia de distribución entre conjuntos</b> limita todo lo que se decide con validación: la exactitud de validación
+  sobreestima la de prueba y el umbral de decisión no se transfiere.</li>
+</ul>
+
+<h2>7. Limitaciones</h2>
+<ul>
+  <li>Tres semillas por configuración no bastan para ordenar con confianza métodos separados por 1–2 puntos.</li>
+  <li>La comparación de optimizadores dependió de la η elegida para cada uno; la regla \(\eta_{\min}/10\) penalizó a algunos
+  métodos, especialmente a SGD.</li>
+  <li>La búsqueda de hiperparámetros se ejecutó una vez por método, con un presupuesto reducido de 8 épocas por prueba.</li>
+  <li>El caso convexo usó un solo valor de \(\lambda\) y de dimensión del PCA.</li>
+  <li>La validación no representa la distribución del conjunto de prueba. El modelo no es una herramienta de diagnóstico y no
+  sabe rechazar imágenes que no sean resonancias cerebrales.</li>
+</ul>
+
+<h2>8. Conclusiones</h2>
+<p>Se implementaron y validaron once algoritmos de optimización y se compararon en tres escenarios: funciones de prueba,
+un problema convexo y el entrenamiento de una red convolucional desde cero. En el caso convexo, las tasas de convergencia
+medidas coincidieron con las teóricas. En las redes, el optimizador y sobre todo la tasa de aprendizaje determinaron
+diferencias de hasta 15.7 puntos de exactitud. Las programaciones de \(\eta\) estabilizaron el entrenamiento, y la
+optimización bayesiana encontró la mejor configuración del estudio, que llevó a la red entrenada desde cero al 93.15 % en
+prueba. <span class="pend">[Pendiente: frase sobre el modelo final y la comparación con la ResNet-50.]</span> El principal
+problema abierto es la diferencia de distribución entre los conjuntos de datos, que concentra los falsos negativos en los
+gliomas y que no puede corregirse solo con datos de validación.</p>
+
+<h2>9. Referencias</h2>
+<ol class="refs nota">
+  <li>Nickparvar, M. (2021). <i>Brain Tumor MRI Dataset</i>. Kaggle. https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset</li>
+  <li>Cheng, J., Huang, W., Cao, S., Yang, R., Yang, W., Yun, Z., Wang, Z. &amp; Feng, Q. (2015). Enhanced performance of brain tumor classification via tumor region augmentation and partition. <i>PLoS ONE</i>, 10(10), e0140381.</li>
+  <li>Bhuvaji, S., Kadam, A., Bhumkar, P., Dedge, S. &amp; Kanchan, S. (2020). <i>Brain Tumor Classification (MRI)</i>. Kaggle. https://www.kaggle.com/datasets/sartajbhuvaji/brain-tumor-classification-mri</li>
+  <li>Hamada, A. (2020). <i>Br35H: Brain Tumor Detection 2020</i>. Kaggle. https://www.kaggle.com/datasets/ahmedhamada0/brain-tumor-detection</li>
+  <li>Polyak, B. T. (1964). Some methods of speeding up the convergence of iteration methods. <i>USSR Computational Mathematics and Mathematical Physics</i>, 4(5), 1–17.</li>
+  <li>Nesterov, Y. (1983). A method for solving the convex programming problem with convergence rate O(1/k²). <i>Doklady Akademii Nauk SSSR</i>, 269, 543–547.</li>
+  <li>Duchi, J., Hazan, E. &amp; Singer, Y. (2011). Adaptive subgradient methods for online learning and stochastic optimization. <i>Journal of Machine Learning Research</i>, 12, 2121–2159.</li>
+  <li>Tieleman, T. &amp; Hinton, G. (2012). Lecture 6.5 – RMSprop: Divide the gradient by a running average of its recent magnitude. <i>COURSERA: Neural Networks for Machine Learning</i>.</li>
+  <li>Kingma, D. P. &amp; Ba, J. (2015). Adam: A method for stochastic optimization. <i>International Conference on Learning Representations (ICLR)</i>.</li>
+  <li>Loshchilov, I. &amp; Hutter, F. (2019). Decoupled weight decay regularization. <i>ICLR</i>.</li>
+  <li>Nocedal, J. &amp; Wright, S. J. (2006). <i>Numerical Optimization</i> (2.ª ed.). Springer.</li>
+  <li>Polak, E. &amp; Ribière, G. (1969). Note sur la convergence de méthodes de directions conjuguées. <i>Revue française d'informatique et de recherche opérationnelle</i>, 3(16), 35–43.</li>
+  <li>Liu, D. C. &amp; Nocedal, J. (1989). On the limited memory BFGS method for large scale optimization. <i>Mathematical Programming</i>, 45, 503–528.</li>
+  <li>Loshchilov, I. &amp; Hutter, F. (2017). SGDR: Stochastic gradient descent with warm restarts. <i>ICLR</i>.</li>
+  <li>Smith, L. N. &amp; Topin, N. (2019). Super-convergence: Very fast training of neural networks using large learning rates. <i>Proc. SPIE 11006, Artificial Intelligence and Machine Learning for Multi-Domain Operations Applications</i>.</li>
+  <li>Smith, L. N. (2017). Cyclical learning rates for training neural networks. <i>IEEE Winter Conference on Applications of Computer Vision (WACV)</i>, 464–472.</li>
+  <li>Bergstra, J. &amp; Bengio, Y. (2012). Random search for hyper-parameter optimization. <i>Journal of Machine Learning Research</i>, 13, 281–305.</li>
+  <li>Bergstra, J., Bardenet, R., Bengio, Y. &amp; Kégl, B. (2011). Algorithms for hyper-parameter optimization. <i>Advances in Neural Information Processing Systems (NeurIPS)</i>, 24.</li>
+  <li>Paszke, A. et al. (2019). PyTorch: An imperative style, high-performance deep learning library. <i>NeurIPS</i>, 32.</li>
+  <li>Akiba, T., Sano, S., Yanase, T., Ohta, T. &amp; Koyama, M. (2019). Optuna: A next-generation hyperparameter optimization framework. <i>Proceedings of the 25th ACM SIGKDD Conference</i>, 2623–2631.</li>
+  <li>Abid, A., Abdalla, A., Abid, A., Khan, D., Alfozan, A. &amp; Zou, J. (2019). Gradio: Hassle-free sharing and testing of ML models in the wild. arXiv:1906.02569.</li>
+  <li>He, K., Zhang, X., Ren, S. &amp; Sun, J. (2016). Deep residual learning for image recognition. <i>IEEE Conference on Computer Vision and Pattern Recognition (CVPR)</i>, 770–778.</li>
+  <li>Deng, J., Dong, W., Socher, R., Li, L.-J., Li, K. &amp; Fei-Fei, L. (2009). ImageNet: A large-scale hierarchical image database. <i>CVPR</i>, 248–255.</li>
+</ol>
+
+</body>
+</html>
