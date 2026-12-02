@@ -27,7 +27,7 @@
 <body>
 
 <h1>Guion del video – Proyecto final MEMAD</h1>
-<p class="sub">Gabriel Monteagudo · 326056195 · Duración estimada: <b>unos 22–25 minutos</b> (18–21 de narración según tu ritmo + 3–4 de demostración de la app)</p>
+<p class="sub">Gabriel Monteagudo · 326056195 · Duración estimada: <b>unos 24–27 minutos</b> (20–23 de narración según tu ritmo + 3–4 de demostración de la app)</p>
 
 <table>
   <tr><th>Diapositiva</th><th class="c">Tiempo</th><th class="c">Acumulado</th></tr>
@@ -37,14 +37,15 @@
   <tr><td>4. Optimizadores implementados</td><td class="c">2:15</td><td class="c">6:15</td></tr>
   <tr><td>5. Etapa I · Funciones de prueba</td><td class="c">1:30</td><td class="c">7:45</td></tr>
   <tr><td>6. Etapa II · Comparación de optimizadores</td><td class="c">2:30</td><td class="c">10:15</td></tr>
-  <tr><td>7. Etapa III · Caso convexo</td><td class="c">2:30</td><td class="c">12:45</td></tr>
-  <tr><td>8. Etapa IV · Programación de η</td><td class="c">1:45</td><td class="c">14:30</td></tr>
-  <tr><td>9. Etapa IV · Optimización bayesiana</td><td class="c">2:15</td><td class="c">16:45</td></tr>
-  <tr><td>10. Modelo final frente a preentrenado</td><td class="c">1:45</td><td class="c">18:30</td></tr>
-  <tr><td>11. Aplicación web + <b>demostración en vivo</b></td><td class="c">4:00</td><td class="c">22:30</td></tr>
-  <tr><td>12. Errores clínicos</td><td class="c">1:30</td><td class="c">24:00</td></tr>
-  <tr><td>13. Conclusiones</td><td class="c">1:30</td><td class="c">25:30</td></tr>
-  <tr><td>14. Gracias</td><td class="c">0:15</td><td class="c">25:45</td></tr>
+  <tr><td>7. Etapa III · Caso convexo</td><td class="c">3:00</td><td class="c">13:15</td></tr>
+  <tr><td>8. Etapa IV · Programación de η</td><td class="c">1:45</td><td class="c">15:00</td></tr>
+  <tr><td>9. Etapa IV · Optimización bayesiana</td><td class="c">2:15</td><td class="c">17:15</td></tr>
+  <tr><td>10. Modelo final frente a preentrenado</td><td class="c">1:45</td><td class="c">19:00</td></tr>
+  <tr><td>11. Cómo funciona la aplicación</td><td class="c">1:45</td><td class="c">20:45</td></tr>
+  <tr><td>12. Aplicación web + <b>demostración en vivo</b></td><td class="c">4:00</td><td class="c">24:45</td></tr>
+  <tr><td>13. Errores clínicos</td><td class="c">1:30</td><td class="c">26:15</td></tr>
+  <tr><td>14. Conclusiones</td><td class="c">1:30</td><td class="c">27:45</td></tr>
+  <tr><td>15. Gracias</td><td class="c">0:15</td><td class="c">28:00</td></tr>
 </table>
 <p style="font-size:11pt;color:#555">Los tiempos suponen un ritmo tranquilo, de unas 130 palabras por minuto. Si al ensayar te sobra tiempo, puedes acortar la
 demostración; si te falta, alarga la demostración probando más imágenes. Las indicaciones del recuadro naranja son acciones, no se leen.</p>
@@ -131,12 +132,17 @@ permite afinar mejor al final.</p>
 desviación de solo 0.18 puntos, mientras que Nesterov y Adam tuvieron una semilla que cayó al 82 %. Y segundo, con tasa
 constante la exactitud de validación oscilaba mucho de una época a otra, algo que retomaré en la etapa cuatro.</p>
 
-<h2>7. Etapa III · En el caso convexo, la teoría se cumple <span class="t">2:30</span></h2>
+<h2>7. Etapa III · En el caso convexo, la teoría se cumple <span class="t">3:00</span></h2>
 <p>En una red neuronal la función de pérdida no es convexa, y la teoría da pocas garantías. Por eso en la tercera etapa
 construí un problema convexo con los mismos datos. Usé la ResNet-50 preentrenada, congelada, solo para extraer
 características de cada imagen, reduje la dimensión con PCA y entrené encima una regresión logística multiclase con
 regularización L2. Ese problema es fuertemente convexo, tiene un único mínimo, y la teoría predice exactamente cómo de
 rápido converge cada método.</p>
+<p>Comparé cuatro métodos, cada uno con una idea distinta. El descenso de gradiente da pasos fijos en la dirección contraria al
+gradiente. El gradiente conjugado combina el gradiente actual con la dirección anterior, para no deshacer en cada paso lo que
+avanzó en el anterior; además, en cada iteración busca el mejor tamaño de paso a lo largo de esa dirección. L-BFGS guarda los
+últimos diez pasos y con ellos construye una aproximación de la curvatura de la función, sin llegar a calcular la Hessiana. Y
+Newton usa la Hessiana exacta, es decir, la curvatura completa, y resuelve un sistema lineal en cada paso.</p>
 <p>A la izquierda están las tasas teóricas. El descenso de gradiente converge linealmente con factor uno menos mu entre L. El
 gradiente conjugado depende de la raíz del número de condición, y por eso es mucho más rápido. Y Newton converge de forma
 cuadrática.</p>
@@ -196,10 +202,23 @@ diferencia con un modelo preentrenado pasó de unos veinte puntos a menos de tre
 más profunda, y además parte de lo que aprendió con millones de imágenes de ImageNet. Precisamente por eso es una buena
 referencia: muestra hasta dónde se puede llegar, y cuánto nos acercamos solo con optimización.</p>
 
-<h2>11. Aplicación web <span class="t">1:00 + demostración 3:00</span></h2>
-<p>Por último, integré los dos modelos en una aplicación web hecha con Gradio. El usuario sube una resonancia y la aplicación
-muestra, lado a lado, la predicción de cada modelo con las probabilidades de las cuatro clases.</p>
-<p>¿Por qué mostrar los dos? Porque los datos lo justifican. Los dos modelos coinciden en el 95 % de las imágenes de prueba, y
+<h2>11. Cómo funciona la aplicación <span class="t">1:45</span></h2>
+<p>Por último, integré los dos modelos en una aplicación web, para que cualquiera pueda usarlos sin tocar código. En esta
+diapositiva explico cómo está construida y cómo se usa.</p>
+<p>Está hecha en Python. Los modelos se cargan con PyTorch, la interfaz web está hecha con Gradio, que es una librería para crear
+interfaces de modelos de aprendizaje automático, y todo se ejecuta en Google Colab, que genera un enlace público para abrir la
+aplicación desde cualquier navegador.</p>
+<p>El diagrama muestra lo que pasa por dentro cuando se sube una resonancia. La imagen se envía a los dos modelos, pero cada uno
+la recibe con el mismo preprocesado con el que fue entrenado: la ResNet-50 en color y a 224 por 224 píxeles, y la ResNet-18 en
+escala de grises y a 128 por 128. Después, cada modelo predice sobre la imagen original y sobre la imagen volteada, y se
+promedian las probabilidades; esta técnica se llama Test-Time Augmentation y hace la predicción más estable. Al final, la
+aplicación compara las dos predicciones: indica si coinciden y avisa si no lo hacen, o si alguna confianza es menor del 70 %.</p>
+<p>Usarla es muy sencillo, son los cuatro pasos de abajo. Se ejecuta la última celda del notebook, que da el enlace público. Se
+abre el enlace y se sube o se arrastra la resonancia. Se pulsa "Clasificar", y cada modelo muestra su clase y las
+probabilidades de las cuatro. Y se lee el resumen final: si los modelos no coinciden, ese caso conviene revisarlo.</p>
+
+<h2>12. Aplicación web: demostración <span class="t">1:00 + demostración 3:00</span></h2>
+<p>¿Y por qué mostrar los dos modelos y no solo el mejor? Porque los datos lo justifican. Los dos modelos coinciden en el 95 % de las imágenes de prueba, y
 cuando coinciden aciertan el 97.5 %. En cambio, en las 81 imágenes en que no coinciden están justamente los casos difíciles.
 Por eso la aplicación avisa cuando los modelos discrepan, para que ese caso lo revise un especialista. Vamos a verla
 funcionando.</p>
@@ -220,10 +239,10 @@ funcionando.</p>
   modelos solo conocen cuatro clases, así que siempre responden una de ellas, aunque la imagen no sea una resonancia. Por eso la
   app lleva la advertencia de que no es una herramienta de diagnóstico."</li>
 </ol>
-<p>Vuelve a la presentación y continúa con la diapositiva 12.</p>
+<p>Vuelve a la presentación y continúa con la diapositiva 13.</p>
 </div>
 
-<h2>12. Errores clínicos: el reto sigue siendo el glioma <span class="t">1:30</span></h2>
+<h2>13. Errores clínicos: el reto sigue siendo el glioma <span class="t">1:30</span></h2>
 <p>Desde el punto de vista médico, el error más grave es el falso negativo: decir que no hay tumor cuando sí lo hay. Estas son
 las matrices de confusión de los dos modelos en prueba. En los dos, los falsos negativos se concentran en los gliomas: 40 de
 los 50 en el modelo desde cero, y los 26 del preentrenado.</p>
@@ -235,7 +254,7 @@ confianza: para eliminar casi todos los falsos negativos habría que aceptar má
 <p>Para corregirlo de verdad haría falta un conjunto de calibración que represente bien los datos reales, o dar más peso a los
 errores en gliomas durante el entrenamiento. Lo dejo como la principal línea de trabajo futuro.</p>
 
-<h2>13. Conclusiones <span class="t">1:30</span></h2>
+<h2>14. Conclusiones <span class="t">1:30</span></h2>
 <p>Para cerrar, cuatro conclusiones.</p>
 <p>Primera: la tasa de aprendizaje es el hiperparámetro decisivo. Explica la ventaja del momento sobre SGD, el éxito de Adagrad,
 la estabilidad que dan las programaciones y la mejora que encontró la búsqueda bayesiana.</p>
@@ -247,7 +266,7 @@ cada una de sus iteraciones es mucho más barata.</p>
 con la mitad de parámetros, aunque el preentrenamiento sigue ganando. El principal problema abierto es la diferencia de
 distribución entre los conjuntos de datos, que concentra los errores en los gliomas.</p>
 
-<h2>14. Gracias <span class="t">0:15</span></h2>
+<h2>15. Gracias <span class="t">0:15</span></h2>
 <p>Esto ha sido todo. Muchas gracias por su atención.</p>
 
 <h2 class="pb" style="background:#0F7C8C">Consejos para grabar</h2>

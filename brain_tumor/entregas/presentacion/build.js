@@ -275,6 +275,48 @@ texto(s, 'De 75.7 % (SGD) a 92.9 %: la diferencia con el preentrenado bajó de u
   M, 6.05, W - 2 * M, 0.7, { fontSize: 17, bold: true, color: C.text2 });
 s.addNotes('El modelo final es la ResNet-18 desde cero con la configuración de TPE. Lo comparé con la ResNet-50 preentrenada. El preentrenado sigue ganando, 95.8 frente a 92.9 %, y comete la mitad de falsos negativos. Pero el modelo desde cero tiene la mitad de parámetros y es nueve veces más rápido. Lo importante: la optimización acercó la red sin preentrenar a menos de 3 puntos.');
 
+// ================================================================ 10b. Cómo funciona la app
+s = pres.addSlide({ masterName: 'CONTENIDO', sectionTitle: 'Resultados' });
+s.addText('Cómo funciona la aplicación', { placeholder: 'title' });
+texto(s, 'Por dentro: Python · PyTorch · Gradio · Google Colab', M, 1.35, 8, 0.4, { fontSize: 15, bold: true, color: C.accent1 });
+function caja(x, y, w, h, t, fill = C.background2, color = C.text1) {
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x, y, w, h, rectRadius: 0.1, fill: { color: fill }, line: { color: fill, width: 0 },
+    objectName: nombre('caja') });
+  texto(s, t, x + 0.08, y, w - 0.16, h, { fontSize: 14, color, align: 'center', valign: 'middle' });
+}
+function flecha(x1, y1, x2, y2) {
+  s.addShape(pres.shapes.LINE, { x: Math.min(x1, x2), y: Math.min(y1, y2), w: Math.abs(x2 - x1) || 0.001, h: Math.abs(y2 - y1) || 0.001,
+    flipV: y2 < y1, line: { color: HEX.accent6, width: 2, endArrowType: 'triangle' }, objectName: nombre('flecha') });
+}
+const yA = 1.9, yB = 3.1, hB = 0.95, yMid = yA + (yB + hB - yA) / 2;
+caja(M, yA + 0.3, 1.85, 1.55, 'Resonancia subida (JPG / PNG)', C.text2, C.background1);
+caja(3.0, yA, 2.15, hB, 'Preprocesado:\ncolor, 224\u00a0×\u00a0224');
+caja(3.0, yB, 2.15, hB, 'Preprocesado:\ngris, 128\u00a0×\u00a0128');
+caja(5.6, yA, 2.0, hB, 'ResNet-50 preentrenada', 'D7ECEF');
+caja(5.6, yB, 2.0, hB, 'ResNet-18 desde cero', 'D7ECEF');
+caja(8.05, yA, 2.0, hB, 'TTA: original + volteo');
+caja(8.05, yB, 2.0, hB, 'TTA: original + volteo');
+caja(10.5, yA + 0.3, 2.23, 1.55, '¿Coinciden? Aviso si no, o si la confianza < 70 %', 'FBE5DF');
+flecha(M + 1.85, yMid - 0.2, 3.0, yA + hB / 2); flecha(M + 1.85, yMid + 0.2, 3.0, yB + hB / 2);
+for (const y of [yA, yB]) {
+  flecha(5.15, y + hB / 2, 5.6, y + hB / 2); flecha(7.6, y + hB / 2, 8.05, y + hB / 2);
+}
+flecha(10.05, yA + hB / 2, 10.5, yMid - 0.2); flecha(10.05, yB + hB / 2, 10.5, yMid + 0.2);
+texto(s, 'Cómo se usa', M, 4.4, 6, 0.45, { fontSize: 18, bold: true, color: C.text2 });
+const pasos = ['Ejecutar la última celda del notebook: Colab da un enlace público (gradio.live)',
+  'Abrir el enlace en el navegador y subir o arrastrar la resonancia',
+  'Pulsar «Clasificar»: cada modelo muestra su clase y las probabilidades',
+  'Leer el resumen: si los modelos no coinciden, revisar el caso'];
+pasos.forEach((t, i) => {
+  const x = M + i * 3.07;
+  card(s, x, 4.95, 2.9, 1.4);
+  s.addShape(pres.shapes.OVAL, { x: x + 0.2, y: 5.12, w: 0.5, h: 0.5, fill: { color: HEX.accent1 }, line: { color: HEX.accent1 },
+    objectName: nombre('paso') });
+  texto(s, String(i + 1), x + 0.2, 5.12, 0.5, 0.5, { fontSize: 16, bold: true, color: C.background1, align: 'center', valign: 'middle' });
+  texto(s, t, x + 0.85, 5.08, 1.9, 1.2, { fontSize: 13, valign: 'top' });
+});
+s.addNotes('Explico cómo está construida la aplicación. Está hecha en Python con PyTorch para los modelos y Gradio para la interfaz web, y se ejecuta en Google Colab, que genera un enlace público. Cuando se sube una resonancia, cada modelo recibe la imagen con el mismo preprocesado con el que fue entrenado. Cada uno predice sobre la imagen original y su volteo, y se promedian las probabilidades. Al final se comparan las dos predicciones y se avisa si no coinciden o si la confianza es baja. Para usarla basta con abrir el enlace, subir la imagen y pulsar Clasificar.');
+
 // ================================================================ 11. Aplicación
 s = pres.addSlide({ masterName: 'CONTENIDO', sectionTitle: 'Resultados' });
 s.addText('Aplicación web: una segunda opinión', { placeholder: 'title' });
