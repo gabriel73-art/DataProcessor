@@ -4,9 +4,10 @@ App web para clasificar resonancias magnéticas cerebrales en 4 clases
 (glioma, meningioma, notumor, pituitary) y comparar dos modelos:
 
   1. ResNet-50 preentrenada en ImageNet y ajustada (transfer learning),
-     entrenada con ../train_resnet50.py  ->  brain_tumor_resnet50.pth
+     entrenada con ../modelo_referencia/train_resnet50.py  ->  brain_tumor_resnet50.pth
   2. ResNet-18 entrenada desde cero con nuestro optimizador con momento y la
      mejor configuración de la búsqueda TPE (semana 4)  ->  modelo_desde_cero.pth
+     (ambos modelos se generan con ../notebooks/semana5/Semana5_Colab.ipynb)
 
 Uso:
   - Local / Hugging Face Spaces:  python app.py
@@ -24,6 +25,15 @@ import torch.nn as nn
 from PIL import Image
 from torchvision import models, transforms
 
+# Hugging Face Spaces con ZeroGPU exige marcar con @spaces.GPU la función que usa la GPU.
+# Fuera de Hugging Face (Colab, local) el paquete no existe y el decorador no hace nada.
+try:
+    import spaces
+    gpu = spaces.GPU
+except ImportError:
+    def gpu(fn):
+        return fn
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 RUTA_RESNET50 = os.environ.get('MODEL_RESNET50', os.path.join(HERE, 'brain_tumor_resnet50.pth'))
 RUTA_DESDE_CERO = os.environ.get('MODEL_DESDE_CERO', os.path.join(HERE, 'modelo_desde_cero.pth'))
@@ -39,7 +49,10 @@ NOMBRES = {
 # Por debajo de esta probabilidad se avisa de que la predicción es poco fiable
 UMBRAL_CONFIANZA = 0.70
 
-device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+# En ZeroGPU la GPU solo se asigna dentro de las funciones con @spaces.GPU, pero los modelos
+# pueden moverse a 'cuda' al cargar (Hugging Face gestiona ese paso).
+EN_ZEROGPU = bool(os.environ.get('SPACES_ZERO_GPU'))
+device = torch.device("cuda" if EN_ZEROGPU or torch.cuda.is_available() else "cpu")
 
 
 # ---- Modelo 1: ResNet-50 preentrenada (RGB, 224 x 224, normalización ImageNet) ----
@@ -53,13 +66,13 @@ prep_resnet50 = transforms.Compose([
 def cargar_resnet50(path):
     model = models.resnet50(weights=None)
     model.fc = nn.Sequential(nn.Dropout(0.3), nn.Linear(model.fc.in_features, len(CLASSES)))
-    model.load_state_dict(torch.load(path, map_location=device))
+    model.load_state_dict(torch.load(path, map_location='cpu'))
     return model.to(device).eval()
 
 
 # ---- Modelo 2: ResNet-18 desde cero (escala de grises, 128 x 128) ----
 def cargar_desde_cero(path):
-    ck = torch.load(path, map_location=device)
+    ck = torch.load(path, map_location='cpu')
     model = models.resnet18(weights=None, num_classes=len(CLASSES))
     model.conv1 = nn.Conv2d(1, 64, kernel_size=7, stride=2, padding=3, bias=False)
     model.load_state_dict(ck['state'])
@@ -99,6 +112,7 @@ def resultado(probs):
     return etiquetas, CLASSES[top], float(probs[top])
 
 
+@gpu
 def predecir(image):
     vacio = {}
     if image is None:
