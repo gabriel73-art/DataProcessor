@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Guía de uso de la aplicación</title>
+<style>
+  @page { size: Letter; margin: 1.5cm 1.9cm; }
+  body { font-family: "Liberation Sans", Arial, sans-serif; font-size: 11pt; line-height: 1.42; color: #1F2933; }
+  h1 { font-size: 20pt; color: #12324A; margin: 0 0 2pt; }
+  .sub { color: #5B6770; margin: 0 0 12pt; font-size: 10.5pt; }
+  h2 { font-size: 13.5pt; color: #12324A; margin: 12pt 0 5pt; break-after: avoid; }
+  .link { background: #12324A; color: #fff; border-radius: 8pt; padding: 12pt 16pt; margin: 10pt 0 14pt; }
+  .link .t { font-size: 11pt; color: #CADCFC; margin-bottom: 3pt; }
+  .link a { color: #F2A541; font-size: 15pt; font-weight: bold; text-decoration: none; word-break: break-all; }
+  .aviso { background: #FBE5DF; border-radius: 8pt; padding: 10pt 14pt; margin: 10pt 0; break-inside: avoid; }
+  .aviso b.t { color: #C0392B; font-size: 12pt; }
+  .ok { background: #E3F2EC; border-radius: 8pt; padding: 10pt 14pt; margin: 10pt 0; break-inside: avoid; }
+  ol, ul { margin: 2pt 0 6pt; padding-left: 18pt; }
+  li { margin: 3pt 0; }
+  table { border-collapse: collapse; width: 100%; font-size: 10.5pt; margin: 6pt 0 10pt; }
+  th, td { border: 1px solid #C9D3DB; padding: 4pt 7pt; text-align: left; vertical-align: top; }
+  th { background: #EEF3F6; }
+  figure { margin: 8pt 0; text-align: center; break-inside: avoid; }
+  figure img { width: 70%; border: 1px solid #C9D3DB; border-radius: 6pt; }
+  figcaption { font-size: 9.5pt; color: #5B6770; margin-top: 3pt; }
+</style>
+</head>
+<body>
+
+<h1>Clasificador de tumores cerebrales en MRI</h1>
+<p class="sub">Guía de uso de la aplicación · Proyecto final MEMAD · Gabriel Monteagudo (326056195) · CUCEI</p>
+
+<div class="link">
+  <div class="t">Abre la aplicación en el navegador (ordenador, tableta o móvil), no hace falta instalar nada:</div>
+  <a href="https://huggingface.co/spaces/gmartinez96/ProyectoFinal">https://huggingface.co/spaces/gmartinez96/ProyectoFinal</a>
+</div>
+
+<div class="aviso">
+  <b class="t">⚠️ No es una herramienta de diagnóstico médico</b><br>
+  Es un proyecto académico. Sus resultados <b>no deben usarse para tomar decisiones clínicas</b>: cualquier diagnóstico debe
+  hacerlo un profesional de la salud. Además, los modelos solo conocen cuatro clases (glioma, meningioma, tumor de hipófisis y
+  sin tumor) y <b>siempre responden una de ellas</b>, aunque la imagen no sea una resonancia cerebral.
+</div>
+
+<h2>¿Qué hace la aplicación?</h2>
+<p>Recibe una resonancia magnética cerebral (un corte 2D) y muestra, lado a lado, la predicción de dos modelos:</p>
+<table>
+  <tr><th>Modelo</th><th>Cómo se entrenó</th><th>Exactitud en prueba</th></tr>
+  <tr><td><b>ResNet-50 preentrenada</b></td><td>Red preentrenada con ImageNet y ajustada a las resonancias</td><td>95.81 %</td></tr>
+  <tr><td><b>ResNet-18 desde cero</b></td><td>Sin preentrenar, con nuestro optimizador con momento y la mejor configuración encontrada con optimización bayesiana</td><td>92.88 %</td></tr>
+</table>
+
+<h2>Cómo usarla</h2>
+<ol>
+  <li><b>Abre el enlace.</b> Si nadie la ha usado en un tiempo, tarda unos segundos en cargar mientras se "despierta".</li>
+  <li><b>Sube la imagen:</b> pulsa el recuadro <i>Resonancia magnética</i> o arrastra el archivo (JPG o PNG).</li>
+  <li><b>Pulsa «Clasificar».</b> La primera clasificación puede tardar un poco más que las siguientes. Si aparece un aviso de
+  <b>cuota de GPU</b>, espera un rato: la app usa la GPU gratuita de Hugging Face, que tiene un límite de uso diario.</li>
+  <li><b>Mira los resultados:</b> cada modelo muestra en grande la clase más probable y, debajo, las probabilidades de las cuatro clases.</li>
+  <li><b>Lee el resumen</b> que aparece debajo de los botones (ver el apartado siguiente).</li>
+  <li>Para probar otra imagen, pulsa <b>«Limpiar»</b>.</li>
+</ol>
+
+<figure>
+  <img src="../semana5/resultados/app_funcionando.png">
+  <figcaption>Ejemplo: resonancia con un tumor de hipófisis. Los dos modelos coinciden (ResNet-50: 92.9 %; ResNet-18: 99.9 %).</figcaption>
+</figure>
+
+<h2>Cómo interpretar el resultado</h2>
+<div class="ok">
+  <b>✅ «Los dos modelos coinciden».</b> Es el caso más habitual (95 % de las imágenes de prueba), y cuando los dos coinciden
+  aciertan el <b>97.5 %</b> de las veces.
+</div>
+<div class="aviso">
+  <b class="t">⚠️ «Los modelos no coinciden»: la imagen debe revisarla un especialista</b><br>
+  Cuando los dos modelos dan clases distintas, se trata de un <b>caso difícil</b>: en esas imágenes los modelos se equivocan con
+  mucha más frecuencia. La aplicación no puede decidir cuál de los dos tiene razón, así que <b>ese caso hay que enseñárselo a un
+  médico especialista</b> (radiólogo o neurólogo).
+</div>
+<div class="aviso">
+  <b class="t">⚠️ «Confianza baja»</b><br>
+  Aparece cuando un modelo asigna menos del 70 % a su clase más probable, es decir, cuando duda. Tampoco es un resultado fiable,
+  y el caso debe revisarlo un especialista.
+</div>
+
+<h2>Detalles importantes</h2>
+<ul>
+  <li><b>La clase más difícil es el glioma.</b> Es donde los modelos cometen más errores, sobre todo confundiéndolo con meningioma
+  o con «sin tumor». Prueba con varios gliomas para ver casos en que los modelos no coinciden.</li>
+  <li><b>Usa resonancias cerebrales en corte 2D.</b> Con fotos u otro tipo de imágenes, la aplicación responde igualmente una de las
+  cuatro clases, pero esa respuesta no tiene ningún sentido.</li>
+  <li><b>Imágenes de otras fuentes</b> (otros hospitales, internet): funcionan, pero los modelos suelen acertar menos, porque se
+  entrenaron con imágenes de un conjunto de datos concreto.</li>
+  <li><b>Imágenes de prueba:</b> puedes usar las de la carpeta de imágenes incluida en la entrega, o las de la carpeta <i>Testing</i>
+  del <i>Brain Tumor MRI Dataset</i> de Kaggle (kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset).</li>
+</ul>
+
+</body>
+</html>
